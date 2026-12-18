@@ -12,6 +12,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
   if (u.pathname === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
+  if (/^\/salt-?run\/?$/i.test(u.pathname)) { res.writeHead(302, { location: '/games/saltrun.html' + u.search }); return res.end(); }
   const rel = u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname);
   const file = path.normalize(path.join(PUB, rel));
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }

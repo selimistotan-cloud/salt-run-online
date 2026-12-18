@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: salt-run
+    name: istoot-arcade
     runtime: node
     plan: free
     buildCommand: npm install

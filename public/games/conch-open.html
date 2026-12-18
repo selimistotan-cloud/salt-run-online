@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Conch and the Fire</title>
+<meta name="claude:search" content="An open-world island adventure inspired by Lord of the Flies. Walk a whole jungle island top-down, find the conch, call assemblies, carry wood up the mountain to keep the signal fire smoking, build shelters, find a lost boy, face the beast at night and escape painted hunters from Castle Rock until a ship passes. Pixel-style exploration game with day and night, quests and a minimap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b3940;--deep:#072a2f;--line:#16474d;--ink:#f6ecd2;--sand:#f0d79a;--fire:#ff6a1a;--mute:#a9c4bf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:16px 16px 10px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(28px,5vw,46px);color:var(--sand)}
+header p{margin:0;color:var(--mute);font-size:14px}
+</style>
+<header>
+  <div><p>Iştoot Studios presents</p><h1>The Conch and the Fire</h1></div>
+  <p>Move: WASD or arrows · E: use / talk · Q: blow the conch</p>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:0 16px 32px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:#1a8a9a;border:3px solid var(--line);height:clamp(380px,68vh,720px);touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+.overlay{position:absolute;inset:0;display:none;place-items:center;background:rgba(4,20,24,.82);padding:20px;text-align:center;overflow:auto}
+.overlay.on{display:grid}
+.overlay h2{font-size:clamp(28px,5vw,44px);color:var(--sand);margin-bottom:10px}
+.overlay p{max-width:48ch;margin:0 auto 14px}
+.big{background:var(--fire);color:#2a0e00;font-weight:800;padding:10px 24px;font-size:17px}
+.pad{position:absolute;bottom:12px;display:none;gap:6px}
+.pad button{width:54px;height:54px;background:rgba(7,42,47,.72);color:var(--ink);font-weight:800;font-size:20px;border:2px solid rgba(246,236,210,.35)}
+#dpad{left:12px;grid-template-columns:repeat(3,54px)}
+#acts{right:12px}
+#acts button{width:64px;height:64px;border-radius:50%;font-size:18px}
+#bE{background:rgba(255,106,26,.85)!important;color:#2a0e00!important}
+#bQ{background:rgba(243,199,194,.9)!important;color:#4a1712!important}
+@media (pointer:coarse){#dpad{display:grid}#acts{display:flex}}
+.bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:520px){.bars{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bar{background:var(--deep);border-radius:10px;padding:8px 10px}
+.bar b{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:700}
+.bar b span{color:var(--ink)}
+.track{height:8px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:5px;transition:width .4s}
+</style>
+<main>
+<section>
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Top-down view of the island around you"></canvas>
+    <div class="pad" id="dpad">
+      <span></span><button data-k="arrowup" aria-label="Up">▲</button><span></span>
+      <button data-k="arrowleft" aria-label="Left">◀</button><span></span><button data-k="arrowright" aria-label="Right">▶</button>
+      <span></span><button data-k="arrowdown" aria-label="Down">▼</button><span></span>
+    </div>
+    <div class="pad" id="acts"><button id="bQ" aria-label="Blow the conch">Q</button><button id="bE" aria-label="Use or talk">E</button></div>
+    <div class="overlay on" id="ov">
+      <div>
+        <h2 id="ovT">Stranded</h2>
+        <p id="ovP">The plane is gone. Twelve boys are scattered on a hot beach, and one of them, little Benji, wandered into the jungle and hasn't come back. Somewhere in the shallows a shell is glinting. Find it, gather the boys, and get smoke rising from the mountain before a ship sails past. Out east at Castle Rock, Rook and his hunters are painting their faces.</p>
+        <button class="big" id="ovB">Wade ashore</button>
+      </div>
+    </div>
+  </div>
+  <div class="bars" id="bars"></div>
+</section>
+
+<style>
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--deep);border-radius:16px;padding:14px 16px}
+.card h2{font-size:20px;color:var(--sand);margin-bottom:8px}
+#quests{list-style:none;margin:0;padding:0;font-size:15px}
+#quests li{padding:5px 0 5px 26px;position:relative;color:var(--mute)}
+#quests li::before{content:"";position:absolute;left:2px;top:10px;width:13px;height:13px;border-radius:4px;border:2px solid var(--mute)}
+#quests li.done{text-decoration:line-through;opacity:.6}
+#quests li.done::before{background:#7cc576;border-color:#7cc576}
+#quests li.now{color:var(--ink);font-weight:800}
+#quests li.now::before{border-color:var(--fire)}
+.inv{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.inv span{background:var(--line);padding:3px 10px;border-radius:20px}
+.who{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;margin-top:10px}
+.who span{padding:2px 8px;border-radius:20px;background:var(--line)}
+.who .t{background:#5a1f1a;color:#ffd5cf}
+.tip{margin:8px 0 0;color:var(--mute);font-size:13px}
+#log{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto;font-size:14px}
+#log li{padding:5px 0;border-top:1px solid var(--line)}
+#log li:first-child{border-top:0}
+#log b{color:var(--fire)}
+</style>
+<aside>
+  <div class="card"><h2>Journal</h2><ul id="quests"></ul></div>
+  <div class="card">
+    <h2>Carrying</h2>
+    <div class="inv" id="inv"></div>
+    <div class="who" id="who"></div>
+    <p class="tip">After the first assembly, talk to a boy (E) to give him a job: fire keeper, fruit gatherer or builder.</p>
+  </div>
+  <div class="card"><h2>What happened</h2><ul id="log"></ul></div>
+</aside>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const T=16,MW=150,MH=110,DAY=150;
+const DEEP=0,SHAL=1,SAND=2,GRASS=3,JUNG=4,ROCK=5,PATH=6;
+const SEED=7;
+const hash=(x,y)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(SEED,1442695041);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295};
+const sm=t=>t*t*(3-2*t);
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),u=sm(x-xi),v=sm(y-yi),a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const fbm=(x,y)=>vn(x/16,y/16)*.6+vn(x/7,y/7)*.3+vn(x/3,y/3)*.1;
+
+// ---------- world ----------
+const map=new Uint8Array(MW*MH);
+const CAMP={x:74,y:84},PEAK={x:52,y:36},CASTLE={x:138,y:50};
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+  const d=Math.hypot((x-72)/60,(y-55)/44)+(fbm(x,y)-.5)*.35;
+  let t=d<.9?(fbm(x+50,y+50)>.5?JUNG:GRASS):d<1?SAND:d<1.1?SHAL:DEEP;
+  const cr=Math.hypot(x-CASTLE.x,y-CASTLE.y)/7+(fbm(x+99,y)-.5)*.3;
+  if(cr<1)t=ROCK;else if(cr<1.3&&t===DEEP)t=SHAL;
+  if(x>=122&&x<=134&&y>=49&&y<=51&&t<SAND)t=SAND;
+  const mr=Math.hypot(x-PEAK.x,(y-PEAK.y)*1.1)/13+(fbm(x,y+200)-.5)*.3;
+  if(mr<1&&t>=GRASS)t=ROCK;
+  if(Math.hypot(x-CAMP.x,y-CAMP.y)<7&&t>=GRASS)t=GRASS;
+  map[y*MW+x]=t;
+}
+function carve(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y));for(let i=0;i<=n;i++){const x=Math.round(a.x+(b.x-a.x)*i/n+Math.sin(i/6)*2),y=Math.round(a.y+(b.y-a.y)*i/n);for(let o=-1;o<=1;o++)for(let p=-1;p<=1;p++){const k=(y+o)*MW+x+p;if(map[k]===GRASS||map[k]===JUNG)map[k]=PATH}}}
+carve(CAMP,PEAK);carve(CAMP,{x:124,y:50});
+const tile=(x,y)=>x<0||y<0||x>=MW||y>=MH?DEEP:map[(y|0)*MW+(x|0)];
+const SPEED=[0,.5,.95,1,.6,.85,1.15];
+function nearestTile(tx,ty,types){let best=null,bd=1e9;for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(types.includes(map[y*MW+x])){const d=(x-tx)**2+(y-ty)**2;if(d<bd){bd=d;best={x:x+.5,y:y+.5}}}return best}
+let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+function randTile(types,cond=()=>true){for(let i=0;i<5000;i++){const x=Math.floor(rnd()*MW),y=Math.floor(rnd()*MH);if(types.includes(map[y*MW+x])&&cond(x,y))return{x:x+.5,y:y+.5}}return{...CAMP}}
+
+// map image
+const mc=document.createElement('canvas');mc.width=MW*T;mc.height=MH*T;const m=mc.getContext('2d');
+const COL=['#1a8a9a','#4fc6c9','#f0d79a','#7cc463','#3f9a4e','#8b857a','#dcc48b'];
+const SPK=['#22a0ad','#6fd6d6','#e2c682','#68b052','#2f8a4a','#77716a','#c9b077'];
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=map[y*MW+x];m.fillStyle=COL[t];m.fillRect(x*T,y*T,T,T);m.fillStyle=SPK[t];for(let i=0;i<3;i++){const h=hash(x*3+i,y*7);if(h<.6)m.fillRect(x*T+(h*1000%14|0),y*T+(h*7000%14|0),t===DEEP||t===SHAL?5:2,2)}}
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(map[y*MW+x]===JUNG){const h=hash(x,y),cx0=x*T+8+(h-.5)*6,cy0=y*T+8+(hash(y,x)-.5)*6;m.fillStyle='#1f6e3a';m.beginPath();m.arc(cx0,cy0+2,10,0,7);m.fill();m.fillStyle='#2f8a4a';m.beginPath();m.arc(cx0,cy0,9,0,7);m.fill();m.fillStyle='#4fae5c';m.beginPath();m.arc(cx0-3,cy0-3,4,0,7);m.fill()}
+const mini=document.createElement('canvas');mini.width=MW;mini.height=MH;{const g=mini.getContext('2d');for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){g.fillStyle=COL[map[y*MW+x]];g.fillRect(x,y,1,1)}}
+
+// ---------- state ----------
+const NAMES=['Tomas','Wren','Ellis','Rafe','Owen','Kit','Hal','Noah','Sam','Theo','Jory'];
+const SHIRTS=['#e9e3d1','#7fb3d8','#e0c35a','#d97c5d','#b7d99a','#c9a8e0'];
+const JOBS={idle:'idle at camp',fire:'fire keeper',fruit:'fruit gatherer',build:'builder'};
+const NEXT={idle:'fire',fire:'fruit',fruit:'build',build:'idle'};
+let G,P,inv,boys,hunters,woods,bushes,pigs,spots,smoke,toasts,logs,CONCH,BENJI,BEAST,over,last;
+function reset(){
+  rs=12345;
+  G={day:1,clock:.05,fire:0,lit:false,everLit:false,pile:0,feedT:5,food:14,fear:20,order:55,conch:false,assembled:false,asmDay:0,asmT:0,benji:0,beast:false,ship:null,grace:0};
+  P={x:CAMP.x+4,y:CAMP.y+8,dir:1,step:0};
+  inv={wood:0,fruit:0,meat:0,glasses:false};
+  boys=NAMES.map((n,i)=>({n,x:CAMP.x+(rnd()-.5)*8,y:CAMP.y+(rnd()-.5)*6,job:'idle',tx:CAMP.x,ty:CAMP.y,shirt:SHIRTS[i%6],tm:0,work:rnd()*10,gone:false}));
+  hunters=[{n:'Rook',x:CASTLE.x,y:CASTLE.y,tx:CASTLE.x,ty:CASTLE.y,tm:0}];
+  woods=Array.from({length:80},()=>({...randTile([GRASS,JUNG,PATH]),on:true,t:0}));
+  bushes=Array.from({length:30},()=>({...randTile([GRASS],(x,y)=>Math.hypot(x-CAMP.x,y-CAMP.y)>6),on:true,t:0}));
+  pigs=Array.from({length:9},()=>({...randTile([JUNG]),tx:0,ty:0,tm:0}));
+  spots=[[-5,-3],[5,-3],[-6,3],[6,3]].map(([a,b])=>({x:CAMP.x+a,y:CAMP.y+b,wood:0,built:false}));
+  CONCH=nearestTile(93,97,[SHAL]);
+  BENJI={...nearestTile(104,28,[JUNG])};
+  BEAST={...nearestTile(PEAK.x+2,PEAK.y-9,[ROCK])};
+  smoke=[];toasts=[];logs=[];over=false;
+  note('You wake on the sand. Find the shell in the shallows east of camp.');
+  hud();
+}
+const alive=()=>boys.filter(b=>!b.gone);
+function note(t){logs.unshift({d:G.day,t});toasts.push({t,life:4})}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+// ---------- actions ----------
+function nearAct(){
+  let best=null,bs=1;
+  const c=(o,r,label,fn)=>{const s=dist(o,P)/r;if(s<bs){bs=s;best={label,fn}}};
+  if(!G.conch)c(CONCH,1.6,'Pick up the shell',()=>{G.conch=true;note('A huge cream-and-pink shell. Blow it at camp with Q and the boys will come.')});
+  if(G.benji===0)c(BENJI,1.6,'Talk to Benji',()=>{G.benji=1;note('Benji grabs your hand, sniffling. "I saw the beastie." Lead him back to camp.')});
+  for(const w of woods)if(w.on&&inv.wood<6)c(w,1.2,'Pick up wood',()=>{w.on=false;w.t=70;inv.wood++});
+  for(const b of bushes)if(b.on&&inv.fruit<8)c(b,1.3,'Pick fruit',()=>{b.on=false;b.t=60;inv.fruit+=2;inv.fruit=Math.min(8,inv.fruit)});
+  for(const b of alive())c(b,1.4,b.n==='Owen'&&!inv.glasses?'Talk to Owen':`Talk to ${b.n} (${JOBS[b.job]})`,()=>talk(b));
+  for(const s of spots)if(!s.built)c(s,1.6,inv.wood?`Add wood to shelter (${s.wood}/4)`:`Shelter frame (${s.wood}/4 wood)`,()=>{if(!inv.wood){note('You need wood for that.');return}const k=Math.min(inv.wood,4-s.wood);s.wood+=k;inv.wood-=k;if(s.wood>=4){s.built=true;note('A shelter is up. The little ones crowd inside it.')}});
+  if(inv.fruit||inv.meat)c(CAMP,2,'Store food at camp',()=>{G.food+=inv.fruit+inv.meat*4;note(`Stored ${inv.fruit+inv.meat*4} food.`);inv.fruit=inv.meat=0});
+  c(PEAK,2.2,inv.wood?'Stack wood on the fire pile':!G.lit?(inv.glasses?'Light the fire with the glasses':'Signal fire (needs glasses)'):'Signal fire',fireAct);
+  if(!G.beast)c(BEAST,2.2,dark()>.4?'Face the beast':'Something dark flaps up here',()=>{if(dark()<.4){note('It only seems to move at night. Come back after dark.');return}G.beast=true;G.fear=Math.max(0,G.fear-30);note('You creep closer... it is only a torn parachute snagged on the rocks, filling with wind. There is no beast. Tell the others!')});
+  return best;
+}
+function fireAct(){
+  if(inv.wood){G.pile+=inv.wood;note(`Stacked ${inv.wood} wood. The pile has ${G.pile}.`);inv.wood=0;return}
+  if(!G.lit){
+    if(!inv.glasses){note('You need something to start a fire. Owen\'s glasses could focus the sun.');return}
+    if(G.pile<3){note('Bring at least 3 wood first.');return}
+    if(dark()>.4){note('No sun to focus at night. Wait for day.');return}
+    G.pile-=3;G.lit=G.everLit=true;G.fire=60;note('The glasses catch the sun. Smoke curls up from the mountain!');return
+  }
+  note(`Fire at ${Math.round(G.fire)}%, ${G.pile} wood on the pile.`);
+}
+function talk(b){
+  if(b.n==='Owen'&&!inv.glasses){inv.glasses=true;note('Owen hands over his glasses. "Bring them back in one piece!"');return}
+  if(!G.assembled){note(`${b.n} shrugs. "Who made you chief? Blow the conch first."`);return}
+  b.job=NEXT[b.job];note(`${b.n} is now ${JOBS[b.job]}.`);
+}
+function blow(){
+  if(over)return;
+  if(!G.conch){note('You have nothing to call them with.');return}
+  if(dist(P,CAMP)>9){note('Blow the conch at camp, where the boys can hear.');return}
+  if(G.asmDay===G.day){note('You already held an assembly today.');return}
+  G.asmDay=G.day;G.assembled=true;G.asmT=7;G.order=Math.min(100,G.order+15);G.fear=Math.max(0,G.fear-10);
+  note(G.beast?'Assembly! You tell them the beast was just a parachute. Fear drains away.':'Assembly! The boys sit in a circle and speak one at a time, holding the shell.');
+  if(G.beast)G.fear=Math.max(0,G.fear-10);
+}
+function act(){if(over)return;const a=nearAct();if(a)a.fn();hud()}
+
+// ---------- input ----------
+const keys={};
+addEventListener('keydown',e=>{if($('ov').classList.contains('on'))return;const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(!keys[k]){if(k==='e'||k===' ')act();if(k==='q')blow()}keys[k]=1});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+for(const b of document.querySelectorAll('#dpad button')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>keys[k]=0)}
+$('bE').addEventListener('click',act);$('bQ').addEventListener('click',()=>{blow();hud()});
+
+// ---------- update ----------
+function dark(){const c=G.clock;return c<.62?0:c<.72?(c-.62)/.1*.85:c>.96?(1-c)/.04*.85:.85}
+function moveTo(o,sp,dt){const d=dist(o,{x:o.tx,y:o.ty});if(d<.1)return true;const s=Math.min(d,sp*dt);const nx=o.x+(o.tx-o.x)/d*s,ny=o.y+(o.ty-o.y)/d*s;if(tile(nx,ny)!==DEEP){o.x=nx;o.y=ny}else{o.tm=0}return false}
+function update(dt){
+  // player
+  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  if(mx||my){const l=Math.hypot(mx,my),sp=5.2*SPEED[tile(P.x,P.y)]*dt;const nx=P.x+mx/l*sp,ny=P.y+my/l*sp;if(tile(nx,P.y)!==DEEP)P.x=nx;if(tile(P.x,ny)!==DEEP)P.y=ny;if(mx)P.dir=mx;P.step+=dt*10}
+  G.grace=Math.max(0,G.grace-dt);
+  // clock
+  G.clock+=dt/DAY;if(G.clock>=1){G.clock-=1;newDay()}
+  // respawns
+  for(const w of woods)if(!w.on&&(w.t-=dt)<=0)w.on=true;
+  for(const b of bushes)if(!b.on&&(b.t-=dt)<=0)b.on=true;
+  // pigs
+  for(const p of pigs){if(dist(p,P)<4){const d=dist(p,P)||1;p.tx=p.x+(p.x-P.x)/d*3;p.ty=p.y+(p.y-P.y)/d*3;p.tm=.5}else if((p.tm-=dt)<=0){p.tx=p.x+(rnd()-.5)*8;p.ty=p.y+(rnd()-.5)*8;p.tm=2+rnd()*3}moveTo(p,dist(p,P)<4?3.6:1.2,dt);
+    if(dist(p,P)<.7&&inv.meat<3){inv.meat++;note('You tackle a piglet! Meat for the camp.');const np=randTile([JUNG]);p.x=np.x;p.y=np.y;hud()}}
+  // boys
+  const keepers=alive().filter(b=>b.job==='fire').length;
+  for(const b of boys){
+    if(b.gone){continue}
+    if((b.tm-=dt)<=0){b.tm=3+rnd()*4;let c=CAMP,r=5;
+      if(G.asmT>0){c={x:CAMP.x-4,y:CAMP.y-1};r=2.5}
+      else if(b.job==='fire'){c=PEAK;r=2.5}else if(b.job==='fruit'){r=14}else if(b.job==='build'){c=spots.find(s=>!s.built)||CAMP;r=2}
+      b.tx=c.x+(rnd()-.5)*r*2;b.ty=c.y+(rnd()-.5)*r*2}
+    moveTo(b,2.6,dt);
+    if((b.work-=dt)<=0){b.work=20;
+      if(b.job==='fire'&&G.lit)G.pile++;
+      if(b.job==='fruit')G.food++;
+      if(b.job==='build'){const s=spots.find(s=>!s.built);if(s){s.wood++;if(s.wood>=4){s.built=true;note(`${b.n} finished a shelter.`)}}}}
+  }
+  for(const b of boys.filter(b=>b.gone&&!b.done)){b.tx=CASTLE.x;b.ty=CASTLE.y;if(moveTo(b,2.6,dt)||dist(b,CASTLE)<1){b.done=true;hunters.push({n:b.n,x:b.x,y:b.y,tx:b.x,ty:b.y,tm:0})}}
+  G.asmT=Math.max(0,G.asmT-dt);
+  // benji follow
+  if(G.benji===1){const d=dist(BENJI,P);if(d>1.2){BENJI.x+=(P.x-BENJI.x)/d*Math.min(d-1,5*dt);BENJI.y+=(P.y-BENJI.y)/d*Math.min(d-1,5*dt)}
+    if(dist(BENJI,CAMP)<6){G.benji=2;boys.push({n:'Benji',x:BENJI.x,y:BENJI.y,job:'idle',tx:CAMP.x,ty:CAMP.y,shirt:'#ffd56b',tm:0,work:10,gone:false,small:true});G.fear=Math.max(0,G.fear-8);G.order=Math.min(100,G.order+8);note('Benji is home. The boys cheer and the camp feels braver.')}}
+  // hunters
+  const night=dark()>.4;
+  for(const h of hunters){
+    const chase=night&&dist(h,P)<12&&G.grace<=0;
+    if(chase){h.tx=P.x;h.ty=P.y}else if((h.tm-=dt)<=0){h.tm=3+rnd()*4;const c=night?{x:(CASTLE.x+CAMP.x)/2+10,y:55}:CASTLE;const r=night?18:7;h.tx=c.x+(rnd()-.5)*r*2;h.ty=c.y+(rnd()-.5)*r*2}
+    moveTo(h,chase?4.6:2.2,dt);
+    if(dist(h,P)<.8&&G.grace<=0&&night){G.grace=4;const lost=inv.wood+inv.fruit+inv.meat;inv.wood=inv.fruit=inv.meat=0;G.fear=Math.min(100,G.fear+6);note(`${h.n} leaps out of the dark, whooping! ${lost?'They snatch everything you were carrying.':'You tear free and run.'}`);hud()}
+  }
+  // fire
+  if(G.lit){G.fire-=dt*.85*(1-Math.min(.6,keepers*.15));
+    if(G.fire<85&&G.pile>0&&(G.feedT-=dt)<=0){G.pile--;G.fire=Math.min(100,G.fire+14);G.feedT=keepers?3:6}
+    if(G.fire<=0){G.fire=0;G.lit=false;note('The signal fire has gone out! Bring wood and relight it.')}
+    if(rnd()<G.fire/100*dt*14)smoke.push({x:PEAK.x+(rnd()-.5)*.6,y:PEAK.y-.6,r:.3,a:.6})}
+  for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.y-=dt*.9;s.x+=dt*.45;s.r+=dt*.35;s.a-=dt*.07;if(s.a<=0)smoke.splice(i,1)}
+  // ship
+  if(G.ship){G.ship.x+=dt*MW/50;if(G.lit&&G.fire>=30){finish(true);return}if(G.ship.x>MW+6){G.ship=null;G.order=Math.max(0,G.order-12);G.fear=Math.min(100,G.fear+6);note('The ship sailed away. No one saw smoke.');hud()}}
+  else if(G.day>=2&&G.clock>.3&&G.clock<.31&&G.shipDay!==G.day){G.shipDay=G.day;if(G.day%2===0||rnd()<.35){G.ship={x:-6};note('A SHIP on the horizon! Get the smoke up, fast!')}}
+  for(const t of toasts)t.life-=dt;toasts=toasts.filter(t=>t.life>0).slice(-3);
+}
+function newDay(){
+  G.day++;
+  const n=alive().length;G.food-=n;
+  if(G.food<0){G.food=0;G.order-=10;G.fear+=5;note('Not enough food. The boys go to sleep hungry and angry.')}
+  const sh=spots.filter(s=>s.built).length;
+  G.fear+=8-sh*2+(G.beast?0:4);G.order-=3;
+  if(hunters.length>=3&&rnd()<.4&&G.lit){G.fire=Math.max(0,G.fire-30);note('Rook\'s tribe raided the mountain in the night and scattered the fire.')}
+  G.fear=Math.max(0,Math.min(100,G.fear));G.order=Math.max(0,Math.min(100,G.order));
+  if(G.fear>G.order){const k=Math.ceil((G.fear-G.order)/25);const gone=[];for(let i=0;i<k;i++){const a=alive();if(!a.length)break;const pool=a.filter(b=>b.job==='idle');const b=(pool.length?pool:a)[Math.floor(rnd()*(pool.length||a.length))];b.gone=true;gone.push(b.n)}
+    if(gone.length)note(`At dawn, ${gone.join(' and ')} ran off to join Rook at Castle Rock.`)}
+  if(!alive().length)return finish(false,'Every boy has gone to Castle Rock. You stand alone on the beach holding a shell nobody listens to.');
+  if(G.order<=0)return finish(false,'Nobody waits for the conch any more. Order has collapsed and the island belongs to the hunters.');
+  note(`Day ${G.day} begins.`);hud();
+}
+function finish(win,why){
+  over=true;hud();
+  $('ovT').textContent=win?'Rescued!':'The island wins';
+  $('ovP').textContent=win?`A boat crunches onto the sand. A naval officer stares at the ${alive().length} boys still with you, and at the painted faces watching from the trees. You held on for ${G.day} days.`:why;
+  $('ovB').textContent='Play again';$('ov').classList.add('on');
+}
+
+// ---------- HUD ----------
+const QUESTS=[
+  ['Find the shell glinting in the shallows east of camp',()=>G.conch],
+  ['Blow the conch at camp (Q) to call an assembly',()=>G.assembled],
+  ["Borrow Owen's glasses",()=>inv.glasses],
+  ['Carry wood up the mountain and light the signal fire',()=>G.everLit],
+  ['Build 2 shelters at camp',()=>spots.filter(s=>s.built).length>=2],
+  ['Find Benji, lost in the northern jungle, and lead him home',()=>G.benji===2],
+  ['Climb the mountain at night and face the beast',()=>G.beast],
+  ['Keep smoke rising until a ship passes',()=>false]];
+function hud(){
+  const st=[['Fire',G.fire,'#ff6a1a'],['Food',G.food,'#7cc576',40],['Fear',G.fear,'#b04ad6'],['Order',G.order,'#f3c7c2'],['Shelters',spots.filter(s=>s.built).length*25,'#d9a55b']];
+  $('bars').innerHTML=st.map(([n,v,c,mx])=>`<div class="bar"><b>${n}<span>${n==='Shelters'?v/25+'/4':Math.round(v)}</span></b><div class="track"><i style="width:${Math.min(100,v/(mx||100)*100)}%;background:${c}"></i></div></div>`).join('');
+  let first=true;
+  $('quests').innerHTML=QUESTS.map(([t,f])=>{const d=f();let c=d?'done':'';if(!d&&first){c='now';first=false}return`<li class="${c}">${t}</li>`}).join('');
+  const it=[['Wood',inv.wood,'/6'],['Fruit',inv.fruit,'/8'],['Meat',inv.meat,'/3']].map(([n,v,m])=>`<span>${n} ${v}${m}</span>`);
+  if(G.conch)it.push('<span>Conch</span>');if(inv.glasses)it.push("<span>Owen's glasses</span>");
+  $('inv').innerHTML=it.join('');
+  $('who').innerHTML=alive().map(b=>`<span>${b.n} · ${b.job}</span>`).join('')+hunters.map(h=>`<span class="t">${h.n}</span>`).join('');
+  $('log').innerHTML=logs.slice(0,40).map(l=>`<li><b>Day ${l.d}</b> · ${l.t}</li>`).join('');
+}
+
+// ---------- draw ----------
+const cv=$('cv'),cx=cv.getContext('2d');
+const light=document.createElement('canvas'),lx=light.getContext('2d');
+let dpr=1,cw=0,ch=0;
+const ro=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);cw=cv.clientWidth;ch=cv.clientHeight;cv.width=light.width=cw*dpr;cv.height=light.height=ch*dpr});ro.observe(cv);
+function person(x,y,shirt,o={}){
+  const b=Math.sin(o.ph||0)*1.2,s=o.small?.75:1;
+  cx.save();cx.translate(x,y);cx.scale(s,s);
+  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(0,1,6,2.5,0,0,7);cx.fill();
+  cx.fillStyle='#4a3424';cx.fillRect(-4,-5+b,3,6);cx.fillRect(1,-5-b,3,6);
+  cx.fillStyle=shirt;cx.fillRect(-5,-15,10,11);
+  cx.fillStyle='#e8b98f';cx.beginPath();cx.arc(0,-20,5.5,0,7);cx.fill();
+  cx.fillStyle=o.paint?'#2a1a10':o.hair||'#c8873f';cx.beginPath();cx.arc(0,-22,5.5,Math.PI,0);cx.fill();
+  if(o.paint){cx.fillStyle='#c2362b';cx.fillRect(-5,-21,10,2.5);cx.strokeStyle='#d9c08a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(7,2);cx.lineTo(10,-28);cx.stroke()}
+  if(o.glasses){cx.strokeStyle='#222';cx.lineWidth=1;cx.strokeRect(-4.5,-21,3.5,3);cx.strokeRect(1,-21,3.5,3)}
+  if(o.chief){cx.fillStyle='#f6d6d0';cx.beginPath();cx.ellipse(6,-10,3.5,2,-.4,0,7);cx.fill()}
+  cx.restore();
+}
+let time=0;
+function draw(){
+  const view=cw<600?15:24,sc=cv.width/(view*T);
+  const vw=cv.width/sc,vh=cv.height/sc;
+  let camX=P.x*T-vw/2,camY=P.y*T-vh/2;camX=Math.max(0,Math.min(MW*T-vw,camX));camY=Math.max(0,Math.min(MH*T-vh,camY));
+  cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;
+  cx.setTransform(sc,0,0,sc,-camX*sc,-camY*sc);
+  const sx=Math.max(0,camX|0),sy=Math.max(0,camY|0),sw=Math.min(MW*T-sx,vw+2),sh=Math.min(MH*T-sy,vh+2);
+  cx.drawImage(mc,sx,sy,sw,sh,sx,sy,sw,sh);
+  // waves
+  cx.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<60;i++){const wx=(hash(i,1)*MW*T+time*8)%(MW*T),wy=hash(i,2)*MH*T;if(tile(wx/T,wy/T)===DEEP)cx.fillRect(wx,wy,10,2)}
+  // camp
+  const C={x:CAMP.x*T,y:CAMP.y*T};
+  cx.fillStyle='#b9a787';cx.fillRect(C.x-5*T,C.y-2*T,2.2*T,1.2*T);
+  for(let i=0;i<3;i++){cx.fillStyle=['#ff6a1a','#ffb02e','#fff1a0'][i];const h=8*(1-i*.3)+Math.sin(time*8+i)*2;cx.beginPath();cx.moveTo(C.x-5+i*2,C.y+2);cx.quadraticCurveTo(C.x,C.y-h*1.6,C.x+5-i*2,C.y+2);cx.fill()}
+  cx.fillStyle='#7a5426';cx.fillRect(C.x-7,C.y+2,14,3);
+  if(G.food>0){cx.fillStyle='#e0563c';for(let i=0;i<Math.min(10,G.food/3);i++){cx.beginPath();cx.arc(C.x+18+(i%4)*5,C.y+6-(i/4|0)*4,2.6,0,7);cx.fill()}}
+  for(const s of spots){const x=s.x*T,y=s.y*T;if(s.built){cx.fillStyle='#a8793e';cx.beginPath();cx.moveTo(x-20,y+8);cx.lineTo(x,y-18);cx.lineTo(x+20,y+8);cx.fill();cx.fillStyle='#3b2812';cx.beginPath();cx.moveTo(x-5,y+8);cx.lineTo(x,y-2);cx.lineTo(x+5,y+8);cx.fill()}else{cx.strokeStyle='#7a5426';cx.lineWidth=2;for(let i=0;i<s.wood;i++){cx.beginPath();cx.moveTo(x-16+i*10,y+8);cx.lineTo(x,y-14);cx.stroke()}cx.setLineDash([3,3]);cx.strokeStyle='rgba(60,40,20,.5)';cx.strokeRect(x-18,y-6,36,16);cx.setLineDash([])}}
+  // peak fire
+  const F={x:PEAK.x*T,y:PEAK.y*T};
+  cx.fillStyle='#5a4a3a';for(let i=0;i<Math.min(8,G.pile);i++)cx.fillRect(F.x+12+(i%3)*4,F.y+4-(i/3|0)*3,10,2.5);
+  cx.fillStyle='#3a332c';cx.beginPath();cx.ellipse(F.x,F.y+3,10,4,0,0,7);cx.fill();
+  if(G.lit)for(let i=0;i<3;i++){cx.fillStyle=['#ff6a1a','#ffb02e','#fff1a0'][i];const h=(8+G.fire/7)*(1-i*.28)+Math.sin(time*9+i)*2;cx.beginPath();cx.moveTo(F.x-8+i*3,F.y+3);cx.quadraticCurveTo(F.x,F.y-h*1.6,F.x+8-i*3,F.y+3);cx.fill()}
+  // items
+  for(const w of woods)if(w.on){cx.fillStyle='#7a5426';cx.save();cx.translate(w.x*T,w.y*T);cx.rotate(hash(w.x*9,w.y*9)*3);cx.fillRect(-6,-1.5,12,3);cx.restore()}
+  for(const b of bushes){const x=b.x*T,y=b.y*T;cx.fillStyle='#2f7a3e';cx.beginPath();cx.arc(x,y,6,0,7);cx.fill();if(b.on){cx.fillStyle='#f0a020';cx.beginPath();cx.arc(x-2,y-1,2,0,7);cx.arc(x+3,y+2,2,0,7);cx.fill()}}
+  if(!G.conch){const x=CONCH.x*T,y=CONCH.y*T;cx.fillStyle='#fff4ef';cx.beginPath();cx.ellipse(x,y,6,4,-.4,0,7);cx.fill();cx.fillStyle='#e8a49a';cx.fillRect(x-3,y-1,6,1.5);if(Math.sin(time*4)>.6){cx.fillStyle='#fff';cx.fillRect(x+4,y-7,2,6);cx.fillRect(x+2,y-5,6,2)}}
+  // beast
+  if(!G.beast||true){const x=BEAST.x*T,y=BEAST.y*T,f=Math.sin(time*3)*4;cx.fillStyle=G.beast?'rgba(230,225,210,.9)':'#1b1712';cx.beginPath();cx.moveTo(x-10,y+6);cx.quadraticCurveTo(x-14-f,y-16,x,y-20-f);cx.quadraticCurveTo(x+14+f,y-16,x+10,y+6);cx.fill();if(!G.beast&&dark()>.3){cx.fillStyle='#ffdd55';cx.fillRect(x-4,y-12,2,2);cx.fillRect(x+2,y-12,2,2)}}
+  // actors sorted
+  const actors=[];
+  for(const p of pigs)actors.push({y:p.y,f:()=>{const x=p.x*T,y=p.y*T;cx.fillStyle='#e8a0a0';cx.beginPath();cx.ellipse(x,y-4,7,4.5,0,0,7);cx.fill();cx.fillStyle='#d47c7c';cx.beginPath();cx.arc(x+6,y-5,3,0,7);cx.fill();cx.fillStyle='#000';cx.fillRect(x+6,y-6,1,1)}});
+  for(const b of boys)if(!b.done)actors.push({y:b.y,f:()=>person(b.x*T,b.y*T,b.gone?'#6b4a2b':b.shirt,{ph:time*8+b.x,glasses:b.n==='Owen',small:b.small,hair:b.n==='Owen'?'#d9c08a':undefined})});
+  for(const h of hunters)actors.push({y:h.y,f:()=>person(h.x*T,h.y*T,'#6b4a2b',{paint:true,ph:time*9+h.x,hair:'#2a1a10'})});
+  if(G.benji<2)actors.push({y:BENJI.y,f:()=>person(BENJI.x*T,BENJI.y*T,'#ffd56b',{small:true,ph:G.benji?time*9:0})});
+  actors.push({y:P.y,f:()=>person(P.x*T,P.y*T,'#f6f1e2',{ph:P.step,chief:G.conch,hair:'#e2b54f'})});
+  actors.sort((a,b)=>a.y-b.y).forEach(a=>a.f());
+  // smoke
+  for(const s of smoke){cx.fillStyle=`rgba(230,230,225,${s.a})`;cx.beginPath();cx.arc(s.x*T,s.y*T,s.r*T,0,7);cx.fill()}
+  // ship
+  if(G.ship){const x=G.ship.x*T,y=3*T;cx.fillStyle='#3a3a44';cx.fillRect(x,y,60,10);cx.fillRect(x+18,y-12,22,12);cx.fillStyle='#ccc';cx.fillRect(x+26,y-24,7,12)}
+  // night
+  cx.setTransform(1,0,0,1,0,0);
+  const dk=dark();
+  if(dk>0){
+    lx.globalCompositeOperation='source-over';lx.clearRect(0,0,light.width,light.height);lx.fillStyle=`rgba(6,12,38,${dk})`;lx.fillRect(0,0,light.width,light.height);
+    lx.globalCompositeOperation='destination-out';
+    const hole=(wx,wy,r)=>{const x=(wx*T-camX)*sc,y=(wy*T-camY)*sc,R=r*T*sc;const g=lx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-R,y-R,R*2,R*2)};
+    hole(P.x,P.y,4.5);hole(CAMP.x,CAMP.y,5.5);if(G.lit)hole(PEAK.x,PEAK.y,3+G.fire/14);
+    cx.drawImage(light,0,0);
+  }
+  // HUD
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  const mw=cw<600?96:140,mh=mw*MH/MW,mx0=cw-mw-10;
+  cx.globalAlpha=.9;cx.fillStyle='#072a2f';cx.fillRect(mx0-3,7,mw+6,mh+6);cx.drawImage(mini,mx0,10,mw,mh);cx.globalAlpha=1;
+  const dot=(x,y,c,r=2.5)=>{cx.fillStyle=c;cx.beginPath();cx.arc(mx0+x/MW*mw,10+y/MH*mh,r,0,7);cx.fill()};
+  dot(CAMP.x,CAMP.y,'#ffd56b');dot(PEAK.x,PEAK.y,G.lit?'#ff6a1a':'#555');dot(CASTLE.x,CASTLE.y,'#c2362b');if(G.ship)dot(G.ship.x,3,'#fff',3);dot(P.x,P.y,'#fff',3);
+  cx.font='800 15px Nunito,sans-serif';cx.textBaseline='top';
+  const tod=dk>.4?'Night':G.clock<.62?'Day':'Dusk';
+  cx.fillStyle='rgba(7,42,47,.85)';cx.fillRect(10,10,128,28);cx.fillStyle='#f6ecd2';cx.fillText(`Day ${G.day} · ${tod}`,18,16);
+  if(G.ship){cx.fillStyle='#ff6a1a';cx.fillRect(10,44,200,28);cx.fillStyle='#2a0e00';cx.fillText('SHIP! Get the smoke up!',18,50)}
+  const a=over?null:nearAct();
+  cx.textAlign='center';
+  if(a){const t=(matchMedia('(pointer:coarse)').matches?'E · ':'E · ')+a.label;const w=cx.measureText(t).width+24;cx.fillStyle='rgba(7,42,47,.9)';cx.fillRect(cw/2-w/2,ch-(matchMedia('(pointer:coarse)').matches?150:52),w,30);cx.fillStyle='#ffb02e';cx.fillText(t,cw/2,ch-(matchMedia('(pointer:coarse)').matches?143:45))}
+  cx.font='700 14px Nunito,sans-serif';
+  toasts.forEach((t,i)=>{cx.globalAlpha=Math.min(1,t.life);const lines=wrap(t.t,Math.min(cw-40,460));lines.forEach((l,j)=>{const y=ch*.18+i*54+j*18;const w=cx.measureText(l).width+18;cx.fillStyle='rgba(7,42,47,.85)';cx.fillRect(cw/2-w/2,y-2,w,19);cx.fillStyle='#f6ecd2';cx.fillText(l,cw/2,y)})});
+  cx.globalAlpha=1;cx.textAlign='left';
+}
+function wrap(t,w){const out=[];let line='';for(const word of t.split(' ')){const s=line?line+' '+word:word;if(cx.measureText(s).width>w&&line){out.push(line);line=word}else line=s}out.push(line);return out}
+
+let hudT=0;
+function loop(ts){
+  const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;time+=dt;
+  if(!over&&!$('ov').classList.contains('on'))update(dt);
+  if((hudT+=dt)>.4){hudT=0;hud()}
+  if(cw)draw();
+  requestAnimationFrame(loop);
+}
+$('ovB').addEventListener('click',()=>{if(over)reset();$('ov').classList.remove('on');cv.focus()});
+reset();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

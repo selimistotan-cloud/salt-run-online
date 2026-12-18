@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Conch and the Fire</title>
+<meta name="claude:search" content="An open-world survival game inspired by Lord of the Flies. Walk freely around a large desert island, gather wood and fruit, feed the signal fire on the mountain, build huts, blow the conch to keep the boys together, and survive nights when a rival hunter tribe roams the jungle, until a ship passes and sees your smoke. Top-down illustrated island with day and night, minimap and touch controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b3940;--deep:#072a2f;--ink:#f6ecd2;--sand:#f0d79a;--fire:#ff6a1a;--mute:#a9c4bf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:14px 16px 8px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(28px,4.6vw,44px);color:var(--sand)}
+header p{margin:0;color:var(--mute);font-size:14px}
+</style>
+<header>
+  <div><p>Iştoot Studios presents</p><h1>The Conch and the Fire</h1></div>
+  <p>Move: WASD or arrows · Act: E or Space · Eat: F</p>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 28px}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:#127e8c;border:3px solid #123f45;height:clamp(400px,74vh,780px);touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+.pad{position:absolute;right:12px;bottom:12px;display:flex;gap:10px}
+.pad button{width:72px;height:72px;border-radius:50%;font-weight:800;font-size:15px;background:rgba(7,42,47,.78);color:var(--ink);border:2px solid rgba(240,215,154,.5)}
+.pad #act{background:rgba(255,106,26,.85);color:#2a0e00;border-color:#ffcf9e}
+.overlay{position:absolute;inset:0;display:none;place-items:center;background:rgba(4,20,24,.82);padding:20px;text-align:center;overflow:auto}
+.overlay.on{display:grid}
+.overlay h2{font-size:clamp(30px,5vw,48px);color:var(--sand);margin-bottom:10px}
+.overlay p{max-width:52ch;margin:0 auto 12px}
+.overlay ul{max-width:52ch;margin:0 auto 16px;text-align:left;padding-left:20px;font-size:15px;color:#dfe9e4}
+.big{background:var(--fire);color:#2a0e00;font-weight:800;padding:10px 26px;font-size:18px}
+</style>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Open-world island game view"></canvas>
+    <div class="pad"><button id="eat" aria-label="Eat food">Eat</button><button id="act" aria-label="Act on nearby thing">Act</button></div>
+    <div class="overlay on" id="ov">
+      <div>
+        <h2 id="ovT">Stranded</h2>
+        <p id="ovP">The plane is gone. You found a shell on the beach, blew it, and the boys came running. Now the whole island is yours to explore, and Rook's hunters are painting their faces at the Castle Rock.</p>
+        <ul id="ovL">
+          <li>Pick up <b>sticks</b> and carry them up the mountain to feed the <b>signal fire</b>.</li>
+          <li>Pick <b>fruit</b> or catch <b>pigs</b>. Eat to stay strong, and drop food at the camp pile so the boys eat at dawn.</li>
+          <li>Build <b>huts</b> at camp (3 wood each) to calm fear at night.</li>
+          <li>Blow the <b>conch</b> at the platform to restore order. If fear beats order, boys slip away to Rook.</li>
+          <li>At night the hunters roam. Stay away from them. By day, talk to a hunter to try and win him back.</li>
+          <li>When a <b>ship</b> appears, the fire must be smoking. That's your way home.</li>
+        </ul>
+        <button class="big" id="ovB">Blow the conch</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
+const lc=document.createElement('canvas'),lx=lc.getContext('2d');
+const WW=2400,WH=1800,CELL=12,GW=WW/CELL,GH=WH/CELL,DAY=180;
+const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+function h2(a,b){let n=(Math.imul(a,374761393)+Math.imul(b,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y);let u=x-xi,v=y-yi;u=u*u*(3-2*u);v=v*v*(3-2*v);
+  const a=h2(xi,yi),b=h2(xi+1,yi),c=h2(xi,yi+1),d=h2(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const fbm=(x,y)=>vn(x,y)*.6+vn(x*2.1,y*2.1)*.3+vn(x*4.3,y*4.3)*.1;
+
+// key places
+const MT={x:800,y:560},CR={x:2010,y:860},CAMP={x:1150,y:1450},CONCH={x:1040,y:1505},GLS={x:1250,y:1495},CHUTE={x:960,y:395};
+const HUTS=[{x:1100,y:1370},{x:1205,y:1360},{x:1290,y:1405},{x:1005,y:1410}];
+
+// ---- terrain ----
+// 0 deep,1 shallow,2 sand,3 grass,4 jungle,5 rock,6 peak,7 castle rock
+function terr(x,y){
+  const dx=(x-1200)/1000,dy=(y-900)/720;
+  const d=Math.hypot(dx,dy)+(fbm(x/260,y/260)-.5)*.24;
+  if(d>1)return 0;if(d>.95)return 1;
+  const m=Math.hypot(x-MT.x,y-MT.y);
+  if(m<75)return 6;if(m<230+(fbm(x/90,y/90)-.5)*70)return 5;
+  if(Math.hypot(x-CR.x,y-CR.y)<150+(fbm(x/60,y/60)-.5)*40)return 7;
+  if(d>.84)return 2;
+  return fbm(x/170+9,y/170+3)>.5?4:3;
+}
+const T=new Uint8Array(GW*GH);
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)T[j*GW+i]=terr(i*CELL+6,j*CELL+6);
+const tAt=(x,y)=>{const i=Math.floor(x/CELL),j=Math.floor(y/CELL);return i<0||j<0||i>=GW||j>=GH?0:T[j*GW+i]};
+const COL=[[18,126,140],[43,179,181],[240,215,154],[96,170,74],[45,118,58],[138,130,116],[170,162,146],[201,154,143]];
+const wc=document.createElement('canvas');wc.width=WW;wc.height=WH;const wx=wc.getContext('2d');
+const mc=document.createElement('canvas');mc.width=GW;mc.height=GH;const mx=mc.getContext('2d');
+{const img=wx.createImageData(GW,GH);
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const t=T[j*GW+i],c=COL[t],s=(h2(i,j)-.5)*(t<2?6:16),k=(j*GW+i)*4;
+  img.data[k]=c[0]+s;img.data[k+1]=c[1]+s;img.data[k+2]=c[2]+s;img.data[k+3]=255}
+mx.putImageData(img,0,0);wx.imageSmoothingEnabled=false;wx.drawImage(mc,0,0,WW,WH);}
+
+// trees (fixed world)
+const trees=[];seed=11;
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const t=T[j*GW+i],r=rnd();
+  const x=i*CELL+rnd()*CELL,y=j*CELL+rnd()*CELL;
+  if(Math.hypot(x-CAMP.x,y-CAMP.y)<190||Math.hypot(x-CHUTE.x,y-CHUTE.y)<50)continue;
+  if((t===4&&r<.11)||(t===3&&r<.025))trees.push({x,y,k:rnd()<.5?'palm':'bush'});
+  else if(t===2&&r<.012)trees.push({x,y,k:'palm'});
+}
+function landPoint(ok,near,rad){for(let n=0;n<400;n++){const x=near?near.x+(Math.random()*2-1)*rad:80+Math.random()*(WW-160),y=near?near.y+(Math.random()*2-1)*rad:80+Math.random()*(WH-160);if(ok.includes(tAt(x,y)))return{x,y}}return{x:CAMP.x,y:CAMP.y}}
+
+// ---- input ----
+const K={};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)&&!$('ov').classList.contains('on'))e.preventDefault();
+  if(k==='w'||k==='arrowup')K.up=1;if(k==='s'||k==='arrowdown')K.down=1;if(k==='a'||k==='arrowleft')K.left=1;if(k==='d'||k==='arrowright')K.right=1;
+  if((k==='e'||k===' ')&&!e.repeat)act();if(k==='f'&&!e.repeat)eat()});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();
+  if(k==='w'||k==='arrowup')K.up=0;if(k==='s'||k==='arrowdown')K.down=0;if(k==='a'||k==='arrowleft')K.left=0;if(k==='d'||k==='arrowright')K.right=0});
+const joy={on:false,id:null,ox:0,oy:0,dx:0,dy:0};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;joy.on=true;joy.id=e.pointerId;joy.ox=e.offsetX;joy.oy=e.offsetY;joy.dx=joy.dy=0;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!joy.on||e.pointerId!==joy.id)return;let dx=(e.offsetX-joy.ox)/50,dy=(e.offsetY-joy.oy)/50;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}joy.dx=dx;joy.dy=dy});
+const jend=e=>{if(e.pointerId===joy.id){joy.on=false;joy.dx=joy.dy=0}};
+cv.addEventListener('pointerup',jend);cv.addEventListener('pointercancel',jend);
+$('act').addEventListener('click',()=>act());$('eat').addEventListener('click',()=>eat());
+
+// ---- game state ----
+const NAMES=['Tomas','Wren','Ellis','Rafe','Owen','Kit','Hal','Benji','Noah','Sam','Theo'];
+const SHIRTS=['#e9e3d1','#7fb3d8','#e0c35a','#d97c5d','#b7d99a','#c9a8e0'];
+let G,running=false;
+function newGame(){
+  G={t:.06,day:1,fire:60,fear:15,order:70,store:6,huts:1,gather:0,conchCD:0,glasses:false,chute:false,raided:false,fireOutSaid:false,
+    shipAt:null,ship:null,msgs:[],smoke:[],sticks:[],pigs:[],stickT:0,over:false,
+    p:{x:CAMP.x,y:CAMP.y+40,hp:5,food:90,wood:0,fruit:1,meat:0,face:1,moving:false,inv:0,hpT:0},
+    boys:NAMES.map((n,i)=>({name:n,tribe:false,x:CAMP.x+(i%4-1.5)*40,y:CAMP.y+(Math.floor(i/4)-1)*35,tx:CAMP.x,ty:CAMP.y,timer:Math.random()*3,shirt:SHIRTS[i%6],ph:i,cool:0}))
+  };
+  G.boys.push({name:'Rook',rook:true,tribe:true,x:CR.x,y:CR.y,tx:CR.x,ty:CR.y,timer:0,shirt:'#6b4a2b',ph:3,cool:0});
+  for(const n of ['Jory','Felix'])G.boys.push({name:n,tribe:true,x:CR.x+30,y:CR.y+20,tx:CR.x,ty:CR.y,timer:0,shirt:'#6b4a2b',ph:5,cool:0});
+  HUTS.forEach((h,i)=>h.built=i<1);
+  trees.forEach(t=>{t.fruit=false;t.ripe=false;t.rt=0});
+  let f=0;for(const t of trees){if(t.k==='bush'&&h2(Math.round(t.x),Math.round(t.y))<.22){t.fruit=true;t.ripe=true;f++}}
+  for(let i=0;i<32;i++)G.sticks.push(landPoint([2,3,4]));
+  for(let i=0;i<7;i++){const p=landPoint([4]);G.pigs.push({x:p.x,y:p.y,tx:p.x,ty:p.y,timer:0,dead:0})}
+  say('Day 1. The fire is lit. Keep it smoking.','');
+}
+function say(text,c){G.msgs.unshift({text,c,life:7});G.msgs.length=Math.min(G.msgs.length,4)}
+function nightness(){const t=G.t;return t<.64?0:t<.71?(t-.64)/.07:t<.95?1:(1-t)/.05}
+const crewN=()=>G.boys.filter(b=>!b.tribe).length;
+const tribeN=()=>G.boys.filter(b=>b.tribe).length;
+
+// ---- interactions ----
+function nearby(){
+  const P=G.p,n=nightness();
+  if(Math.hypot(P.x-MT.x,P.y-MT.y)<85){
+    if(G.fire<=0)return G.glasses&&P.wood?{l:'Relight the fire with the glasses',f:()=>{P.wood--;G.fire=30;G.fireOutSaid=false;say('Sunlight through the lenses. A thread of smoke, then flame!','good')}}:{l:G.glasses?'Fire is out. Bring wood to relight':'Fire is out. Fetch the glasses from camp',f:null};
+    return P.wood?{l:`Feed the fire (${P.wood} wood)`,f:()=>{G.fire=cl(G.fire+P.wood*16);say(`You threw ${P.wood} sticks on. Smoke billows up.`,'good');P.wood=0}}:{l:'Signal fire. Bring sticks',f:null};
+  }
+  if(dist(P,CONCH)<60)return G.conchCD>0?{l:`Conch (rest ${Math.ceil(G.conchCD)}s)`,f:null}:{l:'Blow the conch',f:()=>{G.order=cl(G.order+22);G.fear=cl(G.fear-15);G.conchCD=30;G.gather=10;say('The conch booms across the island. The boys come running to sit in the circle.','good')}};
+  if(dist(P,CAMP)<60&&(P.fruit||P.meat))return{l:'Drop food at the camp pile',f:()=>{G.store+=P.fruit+P.meat*3;say(`Food pile: ${G.store}. Enough for dawn.`,'good');P.fruit=0;P.meat=0}};
+  for(const h of HUTS)if(!h.built&&dist(P,h)<50)return P.wood>=3?{l:'Build a hut (3 wood)',f:()=>{P.wood-=3;h.built=true;G.huts++;G.fear=cl(G.fear-8);say('A new hut. The little ones crawl inside to try it.','good')}}:{l:'Hut spot: needs 3 wood',f:null};
+  if(!G.glasses&&dist(P,GLS)<50)return{l:"Borrow Hal's glasses",f:()=>{G.glasses=true;say("You have Hal's glasses. They can light a fire from sunlight.",'good')}};
+  if(!G.chute&&dist(P,CHUTE)<75)return{l:'Look at the dark shape',f:()=>{G.chute=true;G.fear=cl(G.fear-30);say('The "beast" is just a tangled parachute flapping on the rocks! Fear drops.','good')}};
+  for(const b of G.boys)if(b.tribe&&!b.rook&&n<.5&&dist(P,b)<50)return b.cool>0?{l:`${b.name} won't listen yet`,f:null}:{l:`Talk ${b.name} into coming back`,f:()=>{if(G.order>=50&&Math.random()<.6){b.tribe=false;b.shirt=SHIRTS[b.ph%6];say(`${b.name} drops his spear and walks back to camp with you.`,'good')}else{b.cool=20;say(`${b.name} laughs and runs back to Rook. (Needs order 50+)`,'bad')}}};
+  let best=null,bd=46;for(const s of G.sticks){const d=dist(P,s);if(d<bd){bd=d;best=s}}
+  if(best)return P.wood<5?{l:'Pick up stick',f:()=>{P.wood++;G.sticks.splice(G.sticks.indexOf(best),1)}}:{l:'Arms full (5 wood)',f:null};
+  for(const t of trees)if(t.fruit&&t.ripe&&dist(P,t)<52)return P.fruit<6?{l:'Pick fruit',f:()=>{P.fruit++;t.ripe=false;t.rt=45}}:{l:'Hands full of fruit',f:null};
+  return null;
+}
+function act(){if(!running)return;const a=nearby();if(a&&a.f)a.f()}
+function eat(){if(!running)return;const P=G.p;if(P.meat){P.meat--;P.food=cl(P.food+50);say('Roast pork. Your belly is full.','good')}else if(P.fruit){P.fruit--;P.food=cl(P.food+25)}else say('Nothing to eat. Find fruit or catch a pig.','bad')}
+
+// ---- update ----
+function tryMove(o,dx,dy){if(tAt(o.x+dx,o.y))o.x+=dx;if(tAt(o.x,o.y+dy))o.y+=dy}
+function seek(o,tx,ty,sp,dt){const d=Math.hypot(tx-o.x,ty-o.y);if(d<4)return true;tryMove(o,(tx-o.x)/d*sp*dt,(ty-o.y)/d*sp*dt);o.face=tx>o.x?1:-1;return false}
+function dawn(){
+  G.day++;G.raided=false;
+  const need=Math.ceil(crewN()/2);
+  if(G.store>=need){G.store-=need;say(`Day ${G.day}. The boys shared the food pile.`,'')}
+  else{G.store=0;G.order=cl(G.order-15);G.fear=cl(G.fear+8);say(`Day ${G.day}. Nothing to eat at camp. Grumbling and fights.`,'bad')}
+  if(G.fear>G.order){
+    const crew=G.boys.filter(b=>!b.tribe);const k=Math.min(crew.length,Math.ceil((G.fear-G.order)/20));const gone=[];
+    for(let i=0;i<k;i++){const b=crew.splice(Math.floor(Math.random()*crew.length),1)[0];b.tribe=true;b.shirt='#6b4a2b';b.timer=0;gone.push(b.name)}
+    if(gone.length)say(`In the night ${gone.join(', ')} ran off to join Rook's tribe.`,'bad');
+  }
+  if(!G.shipAt&&!G.ship&&G.day>=2&&(Math.random()<.6||G.day>=5))G.shipAt=.12+Math.random()*.4;
+  if(crewN()===0)end(false,"Every boy has gone to Rook's tribe. You stand alone on the beach holding a shell nobody listens to.");
+}
+function update(dt){
+  const P=G.p,n=nightness();
+  let mvx=(K.right?1:0)-(K.left?1:0),mvy=(K.down?1:0)-(K.up?1:0);
+  if(joy.on){mvx=joy.dx;mvy=joy.dy}
+  const m=Math.hypot(mvx,mvy);if(m>1){mvx/=m;mvy/=m}
+  const sp=175*(tAt(P.x,P.y)===1?.55:1);
+  tryMove(P,mvx*sp*dt,mvy*sp*dt);if(Math.abs(mvx)>.1)P.face=mvx>0?1:-1;P.moving=m>.1;
+  G.t+=dt/DAY;if(G.t>=1){G.t-=1;dawn();if(G.over)return}
+  const crew=crewN(),tribe=tribeN();
+  G.fire=Math.max(0,G.fire-dt*.8*(1-Math.min(.45,crew*.035)));
+  if(G.fire<=0&&!G.fireOutSaid){G.fireOutSaid=true;say('The signal fire has gone out! Relight it with the glasses.','bad')}
+  G.fear=cl(G.fear+dt*(n>.5?1.0:.1)*(1-G.huts*.16));
+  G.order=cl(G.order-dt*.09);
+  G.conchCD=Math.max(0,G.conchCD-dt);G.gather=Math.max(0,G.gather-dt);
+  P.food=Math.max(0,P.food-dt*.45);P.inv=Math.max(0,P.inv-dt);
+  P.hpT+=dt;if(P.food<=0&&P.hpT>8){P.hpT=0;P.hp--;say('You are starving. Eat something!','bad')}
+  else if(P.food>60&&P.hpT>25&&P.hp<5){P.hpT=0;P.hp++}
+  if(n>.9&&!G.raided&&tribe>=3&&Math.random()<dt*.003*tribe){G.raided=true;G.fire=Math.max(0,G.fire-30);G.fear=cl(G.fear+8);say("Hunters raided the mountain and scattered the signal fire!",'bad')}
+  // ship
+  if(G.shipAt!==null&&!G.ship&&G.t>=G.shipAt&&G.t<.6){G.ship={x:250,life:45};say('A SHIP on the northern horizon! Get the smoke up NOW!','good')}
+  if(G.ship){G.ship.life-=dt;G.ship.x+=dt*42;if(G.ship.life<=0){
+    if(G.fire>=25){end(true);return}
+    G.ship=null;G.shipAt=null;G.order=cl(G.order-15);G.fear=cl(G.fear+10);say('The ship sailed away. Nobody saw any smoke.','bad')}}
+  // sticks & fruit regrow
+  G.stickT+=dt;if(G.stickT>4&&G.sticks.length<32){G.stickT=0;G.sticks.push(landPoint([2,3,4]))}
+  for(const t of trees)if(t.fruit&&!t.ripe&&(t.rt-=dt)<=0)t.ripe=true;
+  // smoke
+  if(G.fire>0&&Math.random()<dt*(4+G.fire/6))G.smoke.push({x:MT.x+(Math.random()*10-5),y:MT.y-12,r:7,a:.6});
+  for(let i=G.smoke.length-1;i>=0;i--){const s=G.smoke[i];s.y-=dt*26;s.x+=dt*(10+Math.sin(s.y/30)*6);s.r+=dt*7;s.a-=dt*.07;if(s.a<=0)G.smoke.splice(i,1)}
+  // pigs
+  for(const g of G.pigs){
+    if(g.dead>0){g.dead-=dt;if(g.dead<=0){const p=landPoint([4]);g.x=p.x;g.y=p.y}continue}
+    const d=dist(g,P);
+    if(d<150){const a=Math.atan2(g.y-P.y,g.x-P.x);tryMove(g,Math.cos(a)*140*dt,Math.sin(a)*140*dt);g.face=Math.cos(a)>0?1:-1}
+    else{g.timer-=dt;if(g.timer<=0){const p=landPoint([3,4],g,120);g.tx=p.x;g.ty=p.y;g.timer=3+Math.random()*4}seek(g,g.tx,g.ty,35,dt)}
+    if(d<20&&P.meat<3){P.meat++;g.dead=30;G.order=cl(G.order-2);say('You caught a pig! Meat. (Hunting stirs the boys up a little.)','')}
+  }
+  // boys
+  for(const b of G.boys){
+    b.cool=Math.max(0,b.cool-dt);b.timer-=dt;let spd=60;b.chase=false;
+    if(b.tribe){
+      const d=dist(b,P);
+      if(n>.5&&d<300&&!G.over){b.tx=P.x;b.ty=P.y;spd=b.rook?150:138;b.chase=true}
+      else if(b.timer<=0){const p=n>.5?landPoint([2,3,4],P,500):landPoint([2,3,4,7],CR,150);b.tx=p.x;b.ty=p.y;b.timer=4+Math.random()*4}
+      if(b.chase&&d<20&&P.inv<=0){P.hp--;P.inv=2;const lost=P.wood;P.wood=0;const a=Math.atan2(P.y-b.y,P.x-b.x);tryMove(P,Math.cos(a)*50,Math.sin(a)*50);
+        say(`${b.name} knocked you down${lost?' and your sticks went flying':''}! Run!`,'bad')}
+    }else{
+      if(G.gather>0){b.tx=CONCH.x+((b.ph%4)-1.5)*30;b.ty=CONCH.y-40-Math.floor(b.ph/4)*22;spd=110}
+      else if(b.timer<=0){const p=landPoint([2,3],CAMP,170);b.tx=p.x;b.ty=p.y;b.timer=3+Math.random()*5}
+    }
+    b.moving=!seek(b,b.tx,b.ty,spd,dt);
+  }
+  for(const m of G.msgs)m.life-=dt;G.msgs=G.msgs.filter(m=>m.life>0);
+  if(P.hp<=0)end(false,'The hunters caught you one too many times. You lie in the sand as the drumming gets closer.');
+}
+
+// ---- drawing ----
+let W=0,H=0,dpr=1,S=1,camX=0,camY=0;
+function size(){const r=stage.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=lc.width=Math.round(W*dpr);cv.height=lc.height=Math.round(H*dpr);S=Math.sqrt(W*H/(840*540))}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+function palm(t){const{x,y}=t;cx.strokeStyle='#6b4a2b';cx.lineWidth=6;cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo(x+10,y-30,x+4,y-58);cx.stroke();
+  cx.fillStyle='#2d8a45';for(let a=0;a<6;a++){const r=a/6*6.283;cx.beginPath();cx.ellipse(x+4+Math.cos(r)*18,y-58+Math.sin(r)*7,20,6,r,0,7);cx.fill()}}
+function bush(t){const{x,y}=t;cx.fillStyle='#5b3d22';cx.fillRect(x-3,y-16,6,16);cx.fillStyle='#1f5c2e';cx.beginPath();cx.arc(x,y-28,20,0,7);cx.arc(x-14,y-20,13,0,7);cx.arc(x+14,y-20,13,0,7);cx.fill();
+  cx.fillStyle='#2f7a3c';cx.beginPath();cx.arc(x-4,y-33,11,0,7);cx.fill();
+  if(t.fruit){cx.fillStyle=t.ripe?'#ffb02e':'#6e8a3a';for(const[a,b]of[[-10,-22],[8,-30],[12,-16],[-2,-14]]){cx.beginPath();cx.arc(x+a,y+b,3.6,0,7);cx.fill()}}}
+function boy(b,player){
+  const{x,y}=b,bob=b.moving?Math.sin(performance.now()/90+b.ph)*2:0,s=b.rook?1.2:1;
+  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x,y,9*s,4,0,0,7);cx.fill();
+  if(player){cx.strokeStyle='rgba(255,240,180,.8)';cx.lineWidth=2;cx.beginPath();cx.ellipse(x,y,14,6,0,0,7);cx.stroke()}
+  cx.fillStyle='#4a3424';cx.fillRect(x-5*s,y-8*s+bob,4*s,8*s);cx.fillRect(x+1*s,y-8*s-bob,4*s,8*s);
+  cx.fillStyle=b.shirt;cx.fillRect(x-6*s,y-22*s,12*s,14*s);
+  cx.fillStyle='#e8b98f';cx.beginPath();cx.arc(x,y-29*s,7*s,0,7);cx.fill();
+  cx.fillStyle=player?'#e8c25a':b.tribe?'#2a1a10':'#9a6a3a';cx.beginPath();cx.arc(x,y-32*s,7*s,Math.PI,0);cx.fill();
+  if(b.tribe){cx.fillStyle='#c2362b';cx.fillRect(x-6*s,y-30*s,12*s,2.5);cx.fillStyle='#f2f2f2';cx.fillRect(x-6*s,y-27*s,12*s,2);
+    cx.strokeStyle='#d9c08a';cx.lineWidth=2;cx.beginPath();cx.moveTo(x+10*b.face||x+10,y+2);cx.lineTo(x+(b.face||1)*14,y-44*s);cx.stroke()}
+  if(player&&G.p.wood){cx.fillStyle='#8a5a2b';for(let i=0;i<G.p.wood;i++)cx.fillRect(x-9-i*1.5,y-24+i*2,18,3)}
+  if(b.name&&!player&&dist(b,G.p)<110){cx.font='700 11px Nunito,sans-serif';cx.textAlign='center';cx.fillStyle=b.tribe?'#ffd5cf':'#fff7df';cx.fillText(b.name,x,y-44*s)}
+}
+function pig(g){if(g.dead>0)return;const{x,y}=g,f=g.face||1;cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x,y,13,4,0,0,7);cx.fill();
+  cx.fillStyle='#e7a0a0';cx.beginPath();cx.ellipse(x,y-9,13,8,0,0,7);cx.fill();cx.beginPath();cx.arc(x+f*12,y-12,6,0,7);cx.fill();
+  cx.fillStyle='#c97474';cx.fillRect(x+f*16-2,y-13,4,4);cx.fillRect(x-8,y-3,3,4);cx.fillRect(x+5,y-3,3,4)}
+function hut(h){const{x,y}=h;if(!h.built){cx.strokeStyle='rgba(90,60,30,.6)';cx.setLineDash([5,4]);cx.lineWidth=2;cx.strokeRect(x-26,y-8,52,14);cx.setLineDash([]);return}
+  cx.fillStyle='#a8793e';cx.beginPath();cx.moveTo(x-32,y);cx.lineTo(x,y-40);cx.lineTo(x+32,y);cx.fill();cx.strokeStyle='#7a5426';cx.lineWidth=2;
+  for(let i=-22;i<28;i+=10){cx.beginPath();cx.moveTo(x+i,y);cx.lineTo(x,y-40);cx.stroke()}cx.fillStyle='#3b2812';cx.beginPath();cx.moveTo(x-8,y);cx.lineTo(x,y-14);cx.lineTo(x+8,y);cx.fill()}
+function flames(x,y,f){if(f<=0){cx.fillStyle='#3a332c';cx.fillRect(x-12,y-4,24,6);return}
+  cx.fillStyle='#5b3d22';cx.fillRect(x-14,y-4,28,5);const tm=performance.now()/120;
+  ['#ff6a1a','#ffb02e','#fff1a0'].forEach((c,i)=>{const h=(10+f/4)*(1-i*.28)+Math.sin(tm+i)*3;cx.fillStyle=c;cx.beginPath();cx.moveTo(x-11+i*4,y-2);cx.quadraticCurveTo(x,y-2-h*1.5,x+11-i*4,y-2);cx.fill()})}
+const STATIC=[
+  {x:MT.x,y:MT.y,d:()=>flames(MT.x,MT.y,G.fire)},
+  {x:CR.x,y:CR.y+10,d:()=>{flames(CR.x,CR.y+10,70);cx.strokeStyle='#7a5426';cx.lineWidth=3;for(const a of[-30,30]){cx.beginPath();cx.moveTo(CR.x+a,CR.y+18);cx.lineTo(CR.x+a*.8,CR.y-26);cx.stroke()}}},
+  {x:CAMP.x,y:CAMP.y,d:()=>{cx.fillStyle='#7a5426';cx.beginPath();cx.ellipse(CAMP.x,CAMP.y-4,20,9,0,0,7);cx.fill();const n=Math.min(G.store,10);for(let i=0;i<n;i++){cx.fillStyle=i%3?'#ffb02e':'#e8492e';cx.beginPath();cx.arc(CAMP.x-12+(i%5)*6,CAMP.y-9-Math.floor(i/5)*5,3.5,0,7);cx.fill()}}},
+  {x:CONCH.x,y:CONCH.y,d:()=>{cx.fillStyle='#9c7a4c';cx.fillRect(CONCH.x-40,CONCH.y-10,80,12);cx.fillStyle='#b89466';cx.fillRect(CONCH.x-40,CONCH.y-14,80,5);cx.fillStyle='#f6d6d0';cx.beginPath();cx.ellipse(CONCH.x,CONCH.y-18,10,6,-.3,0,7);cx.fill();cx.strokeStyle='#c86b5f';cx.lineWidth=1.5;cx.beginPath();cx.arc(CONCH.x-2,CONCH.y-18,4,0,4);cx.stroke()}},
+  {x:GLS.x,y:GLS.y,d:()=>{cx.fillStyle='#8a8274';cx.beginPath();cx.ellipse(GLS.x,GLS.y-5,14,8,0,0,7);cx.fill();if(!G.glasses){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(GLS.x-5,GLS.y-12,4,0,7);cx.moveTo(GLS.x+9,GLS.y-12);cx.arc(GLS.x+5,GLS.y-12,4,0,7);cx.stroke()}}},
+  {x:CHUTE.x,y:CHUTE.y,d:()=>{const w=Math.sin(performance.now()/400)*6;cx.fillStyle=G.chute?'#d8d4c8':'#3c3a40';cx.beginPath();cx.moveTo(CHUTE.x-30,CHUTE.y-30+w);cx.quadraticCurveTo(CHUTE.x,CHUTE.y-62-w,CHUTE.x+30,CHUTE.y-30+w);cx.quadraticCurveTo(CHUTE.x,CHUTE.y-40,CHUTE.x-30,CHUTE.y-30+w);cx.fill();
+    cx.strokeStyle=G.chute?'#9a968a':'#222';cx.lineWidth=1;for(const a of[-28,-10,10,28]){cx.beginPath();cx.moveTo(CHUTE.x+a,CHUTE.y-32);cx.lineTo(CHUTE.x,CHUTE.y);cx.stroke()}}}
+];
+function heart(x,y,on){cx.fillStyle=on?'#ff5a4a':'rgba(255,255,255,.2)';cx.beginPath();cx.moveTo(x,y+4);cx.bezierCurveTo(x,y,x-7,y,x-7,y+4);cx.bezierCurveTo(x-7,y+8,x,y+11,x,y+13);cx.bezierCurveTo(x,y+11,x+7,y+8,x+7,y+4);cx.bezierCurveTo(x+7,y,x,y,x,y+4);cx.fill()}
+function bar(x,y,w,label,v,c){cx.fillStyle='rgba(255,255,255,.14)';cx.fillRect(x+56,y-8,w,8);cx.fillStyle=c;cx.fillRect(x+56,y-8,w*v/100,8);cx.fillStyle='#f6ecd2';cx.fillText(label,x,y)}
+function draw(){
+  const P=G.p,n=nightness();
+  const vw=W/S,vh=H/S;
+  camX=cl(P.x-vw/2,0,WW-vw);camY=cl(P.y-vh/2,0,WH-vh);
+  cx.setTransform(dpr*S,0,0,dpr*S,0,0);cx.imageSmoothingEnabled=false;
+  cx.fillStyle='#127e8c';cx.fillRect(0,0,vw,vh);
+  cx.drawImage(wc,camX,camY,vw,vh,0,0,vw,vh);
+  cx.translate(-camX,-camY);
+  // waves
+  const tm=performance.now()/1000;cx.fillStyle='rgba(255,255,255,.18)';
+  for(let i=0;i<40;i++){const x=(h2(i,1)*WW+tm*14*(1+h2(i,2)))%WW,y=h2(i,3)*WH;if(!tAt(x,y)&&x>camX-50&&x<camX+vw&&y>camY&&y<camY+vh)cx.fillRect(x,y,28,2)}
+  // ship
+  if(G.ship){const x=G.ship.x,y=60;cx.fillStyle='#3a3a44';cx.beginPath();cx.moveTo(x-60,y);cx.lineTo(x+60,y);cx.lineTo(x+48,y+16);cx.lineTo(x-50,y+16);cx.fill();cx.fillStyle='#e9e3d1';cx.fillRect(x-20,y-20,40,20);cx.fillStyle='#c2362b';cx.fillRect(x+4,y-36,10,16);cx.fillStyle='rgba(200,200,200,.6)';cx.beginPath();cx.arc(x+9,y-44,7,0,7);cx.fill()}
+  // sprites
+  const L=[],inV=o=>o.x>camX-80&&o.x<camX+vw+80&&o.y>camY-20&&o.y<camY+vh+90;
+  for(const t of trees)if(inV(t))L.push([t.y,()=>t.k==='palm'?palm(t):bush(t)]);
+  for(const s of G.sticks)if(inV(s))L.push([s.y-6,()=>{cx.strokeStyle='#7a5426';cx.lineWidth=3;cx.beginPath();cx.moveTo(s.x-9,s.y-2);cx.lineTo(s.x+9,s.y-6);cx.moveTo(s.x+2,s.y-4);cx.lineTo(s.x+6,s.y-9);cx.stroke()}]);
+  for(const g of G.pigs)if(inV(g))L.push([g.y,()=>pig(g)]);
+  for(const h of HUTS)if(inV(h))L.push([h.y,()=>hut(h)]);
+  for(const s of STATIC)if(inV(s))L.push([s.y,s.d]);
+  for(const b of G.boys)if(inV(b))L.push([b.y,()=>boy(b,false)]);
+  if(!(P.inv>0&&Math.floor(P.inv*10)%2))L.push([P.y,()=>boy({...P,name:'',shirt:'#f6ecd2',ph:0},true)]);
+  L.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+  for(const s of G.smoke){cx.fillStyle=`rgba(230,230,225,${s.a})`;cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill()}
+  // night light
+  cx.setTransform(1,0,0,1,0,0);
+  if(n>0){
+    lx.setTransform(1,0,0,1,0,0);lx.globalCompositeOperation='source-over';lx.clearRect(0,0,lc.width,lc.height);
+    lx.fillStyle=`rgba(6,10,36,${n*.84})`;lx.fillRect(0,0,lc.width,lc.height);lx.globalCompositeOperation='destination-out';
+    const k=dpr*S,lights=[[P.x,P.y-14,150],[CR.x,CR.y,170],[CAMP.x,CAMP.y-20,60+G.huts*30]];if(G.fire>0)lights.push([MT.x,MT.y-10,70+G.fire*1.6]);
+    for(const[x,y,r]of lights){const sx=(x-camX)*k,sy=(y-camY)*k,R=r*k;const g=lx.createRadialGradient(sx,sy,0,sx,sy,R);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.6,'rgba(0,0,0,.7)');g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(sx-R,sy-R,R*2,R*2)}
+    cx.drawImage(lc,0,0);
+    if(n<1){cx.fillStyle=`rgba(255,120,40,${Math.sin(n*Math.PI)*.16})`;cx.fillRect(0,0,cv.width,cv.height)}
+  }
+  hud(n);
+}
+function hud(n){
+  const P=G.p;cx.setTransform(dpr,0,0,dpr,0,0);cx.textAlign='left';
+  const pw=Math.min(232,W*.55);
+  cx.fillStyle='rgba(7,42,47,.82)';cx.beginPath();cx.roundRect(10,10,pw,150,12);cx.fill();
+  cx.font='15px "Alfa Slab One",Georgia,serif';cx.fillStyle='#f0d79a';
+  const hr=Math.floor((6+G.t*24)%24);cx.fillText(`Day ${G.day}  ${n>.5?'night':hr<12?'morning':'afternoon'}`,20,32);
+  for(let i=0;i<5;i++)heart(pw-62+i*14,21,i<P.hp);
+  cx.font='700 12px Nunito,sans-serif';const bw=pw-76;
+  bar(20,54,bw,'Fire',G.fire,'#ff6a1a');bar(20,72,bw,'Belly',P.food,'#7cc576');bar(20,90,bw,'Fear',G.fear,'#b04ad6');bar(20,108,bw,'Order',G.order,'#f3c7c2');
+  cx.fillStyle='#f6ecd2';cx.fillText(`Wood ${P.wood}/5 · Fruit ${P.fruit} · Meat ${P.meat}${G.glasses?' · Glasses':''}`,20,130);
+  cx.fillStyle='#a9c4bf';cx.fillText(`With you ${crewN()} · Rook's tribe ${tribeN()} · Pile ${G.store}`,20,148);
+  // minimap
+  const mw=Math.min(150,W*.3),mh=mw*GH/GW,mx0=W-mw-10,my0=10;
+  cx.fillStyle='rgba(7,42,47,.85)';cx.fillRect(mx0-4,my0-4,mw+8,mh+8);cx.imageSmoothingEnabled=true;cx.drawImage(mc,mx0,my0,mw,mh);
+  const dot=(x,y,c,r)=>{cx.fillStyle=c;cx.beginPath();cx.arc(mx0+x/WW*mw,my0+y/WH*mh,r,0,7);cx.fill()};
+  dot(MT.x,MT.y,G.fire>0?'#ff6a1a':'#333',4);dot(CAMP.x,CAMP.y,'#f0d79a',3.5);dot(CR.x,CR.y,'#c2362b',4);if(!G.chute)dot(CHUTE.x,CHUTE.y,'#222',3);
+  for(const b of G.boys)if(b.tribe)dot(b.x,b.y,'#ff8a7a',1.8);
+  if(G.ship)dot(G.ship.x,60,'#fff',4);dot(P.x,P.y,'#fff',3);cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();cx.arc(mx0+P.x/WW*mw,my0+P.y/WH*mh,3,0,7);cx.stroke();
+  // ship banner
+  if(G.ship){const t=`SHIP PASSING · ${Math.ceil(G.ship.life)}s · fire must be 25+ (now ${Math.round(G.fire)})`;cx.font='800 14px Nunito,sans-serif';const w=cx.measureText(t).width+24;const x=(W-w)/2,y=Math.max(10,W<560?mh+24:10);
+    cx.fillStyle=G.fire>=25?'rgba(47,138,74,.92)':'rgba(194,54,43,.92)';cx.beginPath();cx.roundRect(x,y+(W<560?160:0),w,30,10);cx.fill();cx.fillStyle='#fff';cx.fillText(t,x+12,y+20+(W<560?160:0))}
+  // prompt
+  const a=nearby();cx.font='800 15px Nunito,sans-serif';
+  if(a){const t=(a.f?'E · ':'')+a.l;const w=cx.measureText(t).width+26,x=(W-w)/2,y=H-104;cx.fillStyle=a.f?'rgba(255,106,26,.92)':'rgba(7,42,47,.85)';cx.beginPath();cx.roundRect(x,y,w,32,10);cx.fill();cx.fillStyle=a.f?'#2a0e00':'#f6ecd2';cx.fillText(t,x+13,y+21)}
+  // messages
+  cx.font='700 13px Nunito,sans-serif';
+  G.msgs.slice(0,3).forEach((m,i)=>{cx.globalAlpha=Math.min(1,m.life);const w=Math.min(W-120,cx.measureText(m.text).width+20);const y=H-20-i*30-6;
+    cx.fillStyle='rgba(7,42,47,.85)';cx.beginPath();cx.roundRect(10,y-18,w,26,8);cx.fill();cx.fillStyle=m.c==='bad'?'#ff9b8e':m.c==='good'?'#9fe3a8':'#f6ecd2';cx.fillText(m.text,20,y,w-20);cx.globalAlpha=1});
+  // joystick
+  if(joy.on){cx.strokeStyle='rgba(255,255,255,.4)';cx.lineWidth=2;cx.beginPath();cx.arc(joy.ox,joy.oy,50,0,7);cx.stroke();cx.fillStyle='rgba(255,255,255,.5)';cx.beginPath();cx.arc(joy.ox+joy.dx*50,joy.oy+joy.dy*50,18,0,7);cx.fill()}
+}
+function end(win,why){
+  G.over=true;running=false;
+  $('ovT').textContent=win?'Rescued':'The island wins';
+  $('ovP').textContent=win?`A boat crunches onto the sand. A naval officer stares at the ${crewN()} boys still with you, and at the painted faces watching from the trees. You held it together for ${G.day} days.`:why;
+  $('ovL').style.display='none';$('ovB').textContent='Play again';$('ov').classList.add('on');
+}
+$('ovB').addEventListener('click',()=>{newGame();$('ov').classList.remove('on');running=true;last=performance.now()});
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(running&&!G.over)update(dt);draw();requestAnimationFrame(loop)}
+newGame();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Element lab</title>
+<meta name="claude:search" content="A falling-sand physics sandbox game with a temperature system. Pour sand, water, lava, fire, oil, metal, snow, gunpowder, cryo and more into a glowing chamber and watch heat spread, things boil, freeze, melt, burn and explode. A heat view shows temperatures. Eight preset scenes include a garden, volcano, winter lake, foundry, demolition site, desert oasis and a mad lab. Strange elements include clone, void and a spreading virus, plus thermite, nitro, hydrogen, coal, clay and honey. Mixing specific elements creates new ones like obsidian, glass, steam, rust, molten metal, brick, cloud, plasma and diamond, which unlock in a recipe book. Similar to Powder Toy or Little Alchemy.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful lab toy. IDEA a specimen cabinet with a glowing chamber.
+   PICTURE the live sandbox itself, big, in a brass-trimmed bezel.
+   COLOUR deep plum cabinet, mint accent, warm sand highlights. TYPE Pixelify Sans + Rubik.
+   LAYOUT chamber left, tool drawer right; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#3d2149,#22122b);--panel:light-dark(#4f2d5c,#301a3a);--ink:#f6ecf8;--mute:#cdb6d4;--mint:#7ef0c4;--sand:#f2c572;--bezel:#c79a4e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.px{font-family:"Pixelify Sans",monospace}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.wrap{max-width:1240px;margin:auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;color:var(--sand)}
+header p{margin:0;color:var(--mute)}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.bezel{padding:12px;border-radius:18px;background:linear-gradient(160deg,#e3bb6f,#9c6f2c 60%,#7a5420);box-shadow:0 14px 40px #0008,inset 0 2px 0 #fff6}
+.glass{position:relative;border-radius:10px;overflow:hidden;background:#140a19;box-shadow:inset 0 0 0 3px #0009}
+canvas{display:block;width:100%;aspect-ratio:160/110;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fff1 0,#fff0 30%)}
+.read{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:8px;background:#000a;font-family:"Pixelify Sans";font-size:16px;pointer-events:none;white-space:nowrap}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--panel);cursor:pointer;font-family:"Pixelify Sans";font-size:17px}
+.btn:hover{background:#5d3870}
+.btn[aria-pressed=true]{background:#e2603f;color:#fff}
+.bar label{display:flex;align-items:center;gap:8px;color:var(--mute);white-space:nowrap}
+.bar .push{margin-left:auto}
+input[type=range]{accent-color:var(--mint);width:110px;height:44px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:22px;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid #fff2;background:#0003;cursor:pointer;font-family:"Pixelify Sans";font-size:17px}
+.chip[aria-pressed=true]{background:var(--sand);color:#2b1736;border-color:var(--sand)}
+.scale{display:none;margin-top:8px;height:12px;border-radius:6px;background:linear-gradient(90deg,#3a6cff,#9fe0ff 18%,#1a1020 30%,#8a1f2a 48%,#ff5a1f 70%,#ffe48a 88%,#fff);position:relative}
+.scale.on{display:block}
+.scale span{position:absolute;top:14px;font-size:13px;color:var(--mute);transform:translateX(-50%)}
+</style>
+<div class="wrap">
+<header><h1>Element lab</h1><p>Pour, burn, melt and mix. 41 elements: heat spreads, water boils, metal melts, clones copy, voids swallow, and some elements turn into something new when they touch.</p></header>
+<div class="lab">
+<section>
+ <div class="bezel"><div class="glass"><canvas id="cv" width="160" height="110" aria-label="Sandbox chamber: draw elements here"></canvas><div class="read" id="read">Air · 20°C</div></div></div>
+ <div class="scale" id="scale"><span style="left:0;transform:none">−200°</span><span style="left:30%">20°</span><span style="left:48%">300°</span><span style="left:70%">800°</span><span style="left:100%;transform:translateX(-100%)">1600°</span></div>
+ <div class="chips" id="chips" aria-label="Scenes"></div>
+ <div class="bar">
+  <button class="btn" id="pause">Pause</button>
+  <button class="btn" id="clear">Clear</button>
+  <button class="btn" id="scene">Reset scene</button>
+  <button class="btn" id="heat" aria-pressed="false">Heat view</button>
+ </div>
+ <div class="bar">
+  <label>Brush <input type="range" id="size" min="1" max="9" value="3"></label>
+  <label class="push">Room <input type="range" id="amb" min="-40" max="60" value="20"> <span id="ambv">20°C</span></label>
+ </div>
+</section>
+<style>
+aside{display:grid;gap:18px}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+h2{font-size:22px;margin:0 0 10px;font-weight:700}
+h3{font-size:14px;font-weight:500;color:var(--mute);margin:12px 0 6px}
+h3:first-of-type{margin-top:0}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.el{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 8px;border-radius:9px;border:2px solid transparent;background:#0003;cursor:pointer;text-align:left;font-size:15px}
+.el i{width:16px;height:16px;border-radius:4px;flex:none;box-shadow:inset 0 -3px 0 #0004}
+.el[aria-pressed=true]{border-color:var(--mint);background:#7ef0c41f}
+.el.new{animation:pop .6s 2}
+@keyframes pop{50%{transform:scale(1.1)}}
+.count{color:var(--mint);font-family:"Pixelify Sans";font-size:17px;margin:-4px 0 10px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:#0003;font-size:15px}
+li.lock{color:var(--mute)}
+li b{color:var(--sand);font-weight:500;white-space:nowrap}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--mint);color:#16261f;padding:12px 20px;border-radius:12px;font-family:"Pixelify Sans";font-size:19px;box-shadow:0 10px 30px #0007;transition:transform .35s;z-index:5;max-width:92vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+</style>
+<aside>
+ <div class="card"><h2>Elements</h2><div id="pal"></div></div>
+ <div class="card"><h2>Recipe book</h2><div class="count" id="count"></div><ul id="book"></ul>
+ <p class="hint">Tip: hold to keep pouring. Hover or touch the chamber to read temperatures. Discovered elements join your palette.</p></div>
+</aside>
+</div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const W=160,H=110,N=W*H,MAXV=5;
+// k: p powder, l liquid, s solid, g gas, f fire, x eraser. d density, s spread, fr slide chance, c0 conductivity, t0 start temp, fix locked temp
+const E=[
+ {n:'Eraser',c:[30,18,36],k:'x',c0:.01},
+ {n:'Sand',c:[226,190,120],v:18,k:'p',fr:.85,c0:.05},
+ {n:'Water',c:[52,130,230],v:12,k:'l',d:3,s:5,c0:.15},
+ {n:'Stone',c:[128,124,136],v:14,k:'s',c0:.08},
+ {n:'Wood',c:[132,82,44],v:12,k:'s',c0:.03},
+ {n:'Fire',c:[255,130,30],v:30,k:'f',c0:.3,t0:750},
+ {n:'Oil',c:[120,86,40],v:10,k:'l',d:2,s:4,c0:.06},
+ {n:'Lava',c:[240,90,20],v:26,k:'l',d:6,s:1,slow:.35,c0:.06,t0:1400},
+ {n:'Ice',c:[175,222,250],v:12,k:'s',c0:.15,t0:-15},
+ {n:'Plant',c:[60,170,70],v:25,k:'s',c0:.04},
+ {n:'Steam',c:[210,220,232],v:14,k:'g',d:1,c0:.05,t0:115},
+ {n:'Smoke',c:[96,92,102],v:14,k:'g',d:1.1,c0:.03,t0:90},
+ {n:'Acid',c:[150,240,60],v:20,k:'l',d:4,s:3,c0:.12},
+ {n:'Glass',c:[185,232,236],v:22,k:'s',c0:.06},
+ {n:'Obsidian',c:[48,30,72],v:14,k:'s',c0:.08},
+ {n:'Ash',c:[172,166,160],v:16,k:'p',fr:.7,c0:.03},
+ {n:'Mud',c:[108,76,48],v:12,k:'p',slow:.5,fr:.25,c0:.1},
+ {n:'Metal',c:[150,158,170],v:6,k:'s',c0:.6},
+ {n:'Salt',c:[235,235,240],v:10,k:'p',fr:.8,c0:.05},
+ {n:'Snow',c:[240,246,252],v:6,k:'p',fr:.45,c0:.04,t0:-8},
+ {n:'Gunpowder',c:[64,62,70],v:16,k:'p',fr:.8,c0:.05},
+ {n:'Methane',c:[190,205,140],v:12,k:'g',d:.8,c0:.04},
+ {n:'Cryo',c:[170,240,255],v:10,k:'l',d:2.5,s:5,c0:.08,t0:-196},
+ {n:'Heater',c:[205,70,50],v:8,k:'s',c0:.6,fix:450},
+ {n:'Cooler',c:[70,150,230],v:8,k:'s',c0:.6,fix:-120},
+ {n:'Seed',c:[170,140,70],v:18,k:'p',fr:.8,c0:.03},
+ {n:'Salt water',c:[70,140,215],v:12,k:'l',d:3.2,s:5,c0:.15},
+ {n:'Rust',c:[150,78,40],v:18,k:'s',c0:.1},
+ {n:'Molten metal',c:[255,170,80],v:24,k:'l',d:8,s:1,slow:.5,c0:.3,t0:1600},
+ {n:'Coal',c:[44,40,46],v:10,k:'p',fr:.6,c0:.05},
+ {n:'Clay',c:[178,112,82],v:10,k:'p',fr:.3,slow:.8,c0:.06},
+ {n:'Thermite',c:[150,72,92],v:16,k:'p',fr:.75,c0:.05},
+ {n:'Honey',c:[236,164,30],v:12,k:'l',d:3.5,s:1,slow:.15,c0:.05},
+ {n:'Nitro',c:[205,228,110],v:10,k:'l',d:3.3,s:4,c0:.08},
+ {n:'Hydrogen',c:[196,212,255],v:8,k:'g',d:.5,c0:.1},
+ {n:'Clone',c:[214,176,40],v:6,k:'s',c0:.02},
+ {n:'Void',c:[8,4,14],v:3,k:'s',c0:0},
+ {n:'Virus',c:[200,60,200],v:30,k:'p',fr:.5,c0:.05},
+ {n:'Brick',c:[172,72,52],v:14,k:'s',c0:.08},
+ {n:'Diamond',c:[178,248,255],v:24,k:'s',c0:.9},
+ {n:'Cloud',c:[226,231,242],v:10,k:'g',d:.9,c0:.04},
+ {n:'Plasma',c:[255,120,255],v:40,k:'g',d:.7,c0:.4,t0:2500}];
+const [EMPTY,SAND,WATER,STONE,WOOD,FIRE,OIL,LAVA,ICE,PLANT,STEAM,SMOKE,ACID,GLASS,OBS,ASH,MUD,METAL,SALT,SNOW,GUN,METH,CRYO,HEATER,COOLER,SEED,SALTW,RUST,MOLTEN,COAL,CLAY,THERM,HONEY,NITRO,HYD,CLONE,VOID,VIRUS,BRICK,DIAMOND,CLOUD,PLASMA]=E.map((_,i)=>i);
+const GROUPS=[['Powders',[SAND,SALT,SNOW,GUN,SEED,COAL,CLAY,THERM]],['Liquids',[WATER,OIL,LAVA,ACID,CRYO,HONEY,NITRO]],['Solids',[STONE,WOOD,METAL,ICE,PLANT]],['Energy and gas',[FIRE,METH,HYD,HEATER,COOLER]],['Strange stuff',[CLONE,VOID,VIRUS]]];
+const RECIPES=[[STEAM,'Boil water (100°C)'],[OBS,'Lava + Water'],[GLASS,'Sand + 800°C'],[ASH,'Fire + Wood'],[SMOKE,'Fire + Oil'],[MUD,'Water + Sand'],[SALTW,'Salt + Water'],[RUST,'Metal + Water (wait)'],[MOLTEN,'Metal + Lava (1000°C)'],[BRICK,'Clay + 600°C'],[CLOUD,'Steam + Ice'],[PLASMA,'Thermite + Fire'],[DIAMOND,'Coal + Plasma (2000°C)']];
+const D=E.map((e,i)=>i===0?0:e.k==='p'?10:e.k==='l'||e.k==='g'?e.d:e.k==='s'?99:1);
+const C=E.map(e=>e.c0);
+const HARD=new Set([STONE,METAL,OBS,HEATER,COOLER,BRICK,DIAMOND,CLONE,VOID]);
+const t=new Uint8Array(N),sh=new Int8Array(N),life=new Uint8Array(N),st=new Uint8Array(N),vy=new Uint8Array(N),dr=new Int8Array(N),T=new Float32Array(N);
+let clk=1,paused=false,tool=SAND,found={},amb=20,heatView=false;
+try{found=JSON.parse(localStorage.getItem('elab-found')||'{}')}catch(e){}
+const R=Math.random, cv=document.getElementById('cv'), cx=cv.getContext('2d'), img=cx.createImageData(W,H), px=new Uint32Array(img.data.buffer);
+const cl=v=>v<0?0:v>255?255:v|0;
+const pack=(r,g,b)=>(255<<24)|(cl(b)<<16)|(cl(g)<<8)|cl(r);
+const BG=pack(20,10,25);
+T.fill(amb);
+
+function set(i,ty,l,temp){t[i]=ty;sh[i]=E[ty].v?Math.round((R()*2-1)*E[ty].v):0;
+ life[i]=l??(ty===STEAM?60+R()*90:ty===SMOKE?40+R()*60:ty===FIRE?20+R()*40:ty===PLASMA?14+R()*18:0);st[i]=clk;vy[i]=0;
+ if(temp!==undefined)T[i]=temp;else if(E[ty].t0!==undefined)T[i]=E[ty].t0;
+ if(!found[ty]&&RECIPES.some(r=>r[0]===ty))discover(ty)}
+function kill(i){t[i]=EMPTY;vy[i]=0}
+function swap(a,b){let x=t[a];t[a]=t[b];t[b]=x;x=sh[a];sh[a]=sh[b];sh[b]=x;x=life[a];life[a]=life[b];life[b]=x;
+ x=vy[a];vy[a]=vy[b];vy[b]=x;x=dr[a];dr[a]=dr[b];dr[b]=x;x=T[a];T[a]=T[b];T[b]=x;st[b]=clk;st[a]=clk}
+const NB=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+function nb(x,y){const o=NB[(R()*8)|0],nx=x+o[0],ny=y+o[1];return nx<0||ny<0||nx>=W||ny>=H?-1:ny*W+nx}
+function touching(x,y,ty){for(const o of NB){const nx=x+o[0],ny=y+o[1];if(nx>=0&&ny>=0&&nx<W&&ny<H&&t[ny*W+nx]===ty)return true}return false}
+const can=(me,j)=>D[t[j]]<D[me];
+function tryMove(i,x,y,dx,dy,me){const nx=x+dx,ny=y+dy;if(nx<0||nx>=W||ny<0||ny>=H)return false;const j=ny*W+nx;if(can(me,j)){swap(i,j);return true}return false}
+// fire life: 1-60 loose flame, 120-180 oil fire, 200-255 wood fire
+const woodFire=()=>200+R()*55, oilFire=()=>120+R()*60;
+
+function boom(cxp,cyp,r){
+ for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+  const d2=dx*dx+dy*dy;if(d2>r*r)continue;const x=cxp+dx,y=cyp+dy;if(x<0||y<0||x>=W||y>=H)continue;
+  const i=y*W+x,ty=t[i];T[i]+=900*(1-Math.sqrt(d2)/(r+1))+150;
+  if(HARD.has(ty)||ty===GUN)continue;
+  if(ty===GLASS){set(i,SAND,0,T[i]);continue}
+  if(R()<.55)set(i,FIRE,8+R()*14,1000);else kill(i);
+ }
+}
+
+// heat moves between neighbours; air drifts back to room temperature
+function heat(){
+ for(let y=0;y<H;y++){const row=y*W;
+  for(let x=0;x<W;x++){const i=row+x,ca=C[t[i]];
+   if(x<W-1){const j=i+1,k=Math.min(ca,C[t[j]])*.5,d=(T[j]-T[i])*k;T[i]+=d;T[j]-=d}
+   if(y<H-1){const j=i+W,k=Math.min(ca,C[t[j]])*.5,d=(T[j]-T[i])*k;T[i]+=d;T[j]-=d}
+  }}
+ for(let i=0;i<N;i++){const ty=t[i];if(!ty)T[i]+=(amb-T[i])*.04;else if(E[ty].fix!==undefined)T[i]=E[ty].fix}
+}
+
+// melting, freezing, boiling, burning
+function thermo(i,x,y,ty){
+ const tp=T[i];
+ switch(ty){
+ case WATER: if(tp>=100){set(i,STEAM,undefined,tp);return true}if(tp<0&&R()<.05){set(i,ICE,0,tp);return true}break;
+ case SALTW: if(tp>=102){set(i,R()<.3?SALT:STEAM,undefined,tp);return true}if(tp<-10&&R()<.05){set(i,ICE,0,tp);return true}break;
+ case ICE: if(tp>0&&R()<.04){set(i,WATER,0,tp);return true}break;
+ case SNOW: if(tp>1&&R()<.05){set(i,WATER,0,tp);return true}break;
+ case STEAM: if(tp<95&&R()<.03){set(i,WATER,0,tp);return true}break;
+ case LAVA: T[i]+=(1350-tp)*.006;if(tp<550&&R()<.03){set(i,STONE,0,tp);return true}break;
+ case STONE: if(tp>1500&&R()<.01){set(i,LAVA,0,tp);return true}break;
+ case SAND: if(tp>800&&R()<.05){set(i,GLASS,0,tp);return true}break;
+ case MUD: if(tp>100&&R()<.01){set(i,SAND,0,tp);return true}break;
+ case WOOD: if(tp>280){set(i,FIRE,woodFire(),900);return true}break;
+ case PLANT: case SEED: if(tp>180){set(i,FIRE,30,800);return true}break;
+ case OIL: if(tp>220){set(i,FIRE,oilFire(),900);return true}break;
+ case GUN: if(tp>180){set(i,FIRE,15,1100);boom(x,y,5);return true}break;
+ case METH: if(tp>150){set(i,FIRE,18,1100);if(R()<.12)boom(x,y,2);return true}break;
+ case CRYO: T[i]+=(-196-tp)*.004;if(tp>-150&&R()<.004){kill(i);return true}break;
+ case METAL: if(tp>1000&&R()<.03){set(i,MOLTEN,0,tp);return true}break;
+ case MOLTEN: if(tp<850&&R()<.03){set(i,METAL,0,tp);return true}break;
+ case COAL: if(tp>2000&&R()<.35){set(i,DIAMOND,0,tp);return true}if(tp>380){set(i,FIRE,woodFire(),1000);return true}break;
+ case CLAY: if(tp>600&&R()<.04){set(i,BRICK,0,tp);return true}break;
+ case BRICK: if(tp>2200&&R()<.005){set(i,LAVA,0,tp);return true}break;
+ case THERM: if(tp>500){set(i,PLASMA,undefined,2500);return true}break;
+ case NITRO: if(tp>120){set(i,FIRE,14,1200);boom(x,y,4);return true}break;
+ case HYD: if(tp>400){R()<.35?set(i,STEAM,undefined,400):set(i,FIRE,10,1200);if(R()<.08)boom(x,y,2);return true}break;
+ case HONEY: if(tp>260&&R()<.02){set(i,SMOKE,undefined,tp);return true}break;
+ case VIRUS: if(tp>120){set(i,SMOKE,undefined,tp);return true}break;
+ case PLASMA: T[i]=Math.max(T[i],2500);break;
+ }
+ return false;
+}
+
+// things that happen when two elements touch
+function react(i,x,y,ty){
+ const j=nb(x,y);if(j<0)return;const n=t[j];
+ switch(ty){
+ case FIRE:
+  if(n===WATER||n===SALTW){set(j,STEAM,undefined,120);kill(i);return}
+  if(n===CRYO||n===SNOW){kill(i);T[i]=amb;if(n===SNOW)set(j,WATER,0,5);return}
+  if(n===ICE)set(j,WATER,0,5);
+  break;
+ case LAVA:
+  if(n===WATER||n===SALTW){set(i,OBS,0,300);set(j,STEAM,undefined,150)}
+  break;
+ case MOLTEN:
+  if(n===WATER||n===SALTW){set(i,METAL,0,400);set(j,STEAM,undefined,150)}
+  break;
+ case WATER:
+  if(n===SAND&&R()<.004){set(j,MUD,0,T[j]);kill(i)}
+  else if(n===PLANT&&R()<.006)set(i,PLANT,R()<.3?3:0,T[i]);
+  else if(n===METAL&&R()<.0002)set(j,RUST,0,T[j]);
+  break;
+ case SALTW:
+  if(n===METAL&&R()<.003)set(j,RUST,0,T[j]);
+  break;
+ case SALT:
+  if((n===WATER)&&R()<.03){set(j,SALTW,0,T[j]);kill(i)}
+  else if((n===ICE||n===SNOW)&&R()<.01)set(j,WATER,0,T[j]);
+  break;
+ case STEAM:
+  if(n===ICE&&R()<.05){set(i,CLOUD,0,T[i]);return}
+  if((n===ICE||n===COOLER||n===CRYO)&&R()<.1)set(i,WATER,0,T[i]);
+  break;
+ case ACID:
+  if(n&&n!==ACID&&n!==GLASS&&n!==STEAM&&n!==SMOKE&&R()<(HARD.has(n)?.02:.15)){kill(j);if(R()<.3)kill(i)}
+  break;
+ case CLOUD:
+  if(y<H-1&&!t[i+W]&&R()<.006)set(i+W,WATER,0,Math.min(T[i],15));
+  if(R()<.0006)kill(i);
+  break;
+ case CLONE:
+  if(!t[j]){if(life[i]&&R()<.5)set(j,life[i])}else if(!life[i]&&n!==CLONE&&n!==VOID)life[i]=n;
+  break;
+ case VOID:
+  if(n&&n!==VOID)kill(j);
+  break;
+ case VIRUS:
+  if(n&&n!==VIRUS&&n!==VOID&&n!==CLONE&&n!==DIAMOND&&n!==GLASS&&R()<.04)set(j,VIRUS,0,T[j]);
+  break;
+ case PLASMA:
+  for(const o of NB){const nx=x+o[0],ny=y+o[1];if(nx<0||ny<0||nx>=W||ny>=H)continue;const k=ny*W+nx;if(t[k]!==PLASMA)T[k]+=(2500-T[k])*.25}
+  break;
+ case PLANT:
+  if(life[i]>0&&R()<.12){const dx=R()<.25?(R()<.5?-1:1):0;
+   if(y>0&&x+dx>=0&&x+dx<W){const k=(y-1)*W+x+dx;if(!t[k]){set(k,PLANT,life[i]-1,T[i]);if(R()<.85)life[i]=0}}}
+  break;
+ }
+}
+
+function fall(i,x,y,me){
+ let v=Math.min(vy[i]+1,MAXV),cur=i,cy=y,moved=false;
+ for(let s=0;s<v;s++){if(cy+1>=H)break;const j=cur+W;if(!can(me,j))break;const open=!t[j];swap(cur,j);cur=j;cy++;moved=true;if(!open){v=1;break}}
+ if(moved){vy[cur]=v;return true}
+ vy[i]=0;return false;
+}
+
+function step(){
+ clk=clk%255+1;
+ heat();
+ for(let y=H-1;y>=0;y--){
+  const ltr=R()<.5;
+  for(let k=0;k<W;k++){
+   const x=ltr?k:W-1-k,i=y*W+x,ty=t[i];
+   if(!ty||st[i]===clk)continue;
+   if(thermo(i,x,y,ty)&&!t[i])continue;
+   react(i,x,y,t[i]);
+   const me=t[i];if(!me)continue;const e=E[me],dir=R()<.5?1:-1;
+   if(me===FIRE){
+    const l=--life[i];
+    for(const o of NB){const nx=x+o[0],ny=y+o[1];if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;const n=t[j];if(n===GUN||n===METH||n===NITRO||n===HYD)T[j]=1000;else if(n!==FIRE)T[j]+=(T[i]-T[j])*.12}
+    if(l>=120){ // burning wood or oil keeps itself hot and throws flames
+     T[i]=Math.max(T[i],900);
+     if(l===200){R()<.5?set(i,ASH,0,400):kill(i);continue}
+     if(l===120){set(i,SMOKE,undefined,300);continue}
+     if(y>0&&!t[i-W]&&R()<.25)set(i-W,FIRE,6+R()*12,800);
+    }else if(l===0){kill(i);continue}
+    else{T[i]=Math.max(T[i],600);if(R()<.3)tryMove(i,x,y,(R()*3|0)-1,-1,me)}
+    continue}
+   if(e.k==='p'){
+    if(e.slow&&R()>e.slow)continue;
+    if(fall(i,x,y,me))continue;
+    if(me===SEED&&y<H-1){const b=t[i+W];if((b===SAND||b===MUD||b===ASH)&&(b===MUD||touching(x,y,WATER))){set(i,PLANT,18+R()*22,T[i]);continue}}
+    if(R()<e.fr)tryMove(i,x,y,dir,1,me)||tryMove(i,x,y,-dir,1,me);
+   }else if(e.k==='l'){
+    if(e.slow&&R()>e.slow)continue;
+    if(fall(i,x,y,me)||tryMove(i,x,y,dir,1,me)||tryMove(i,x,y,-dir,1,me))continue;
+    let d=dr[i]||dir,cur=i,cxp=x,moved=0;
+    for(let s=0;s<e.s;s++){const nx=cxp+d;if(nx<0||nx>=W)break;const j=y*W+nx;if(!can(me,j))break;swap(cur,j);cur=j;cxp=nx;moved++;if(y+1<H&&can(me,cur+W))break}
+    if(!moved)d=-d;dr[cur]=d;
+   }else if(e.k==='g'){
+    if(me!==METH&&me!==HYD&&me!==CLOUD&&--life[i]===0){me===STEAM&&R()<.35?set(i,WATER,0,T[i]):kill(i);continue}
+    if((me===METH||me===CLOUD)&&R()<.5)continue;
+    tryMove(i,x,y,(R()*3|0)-1,-1,me)||tryMove(i,x,y,dir,0,me);
+   }
+  }
+ }
+}
+
+function heatColor(tp){
+ if(tp<20){const f=Math.min(1,(20-tp)/220);return pack(26-10*f+30*f*f,16+190*f,32+223*f)}
+ const f=Math.min(1,(tp-20)/1580);
+ if(f<.18){const g=f/.18;return pack(26+112*g,16+15*g,32+10*g)}
+ if(f<.5){const g=(f-.18)/.32;return pack(138+117*g,31+59*g,42-10*g)}
+ const g=(f-.5)/.5;return pack(255,90+165*g,32+200*g);
+}
+function draw(){
+ const f=performance.now()/120;
+ for(let i=0;i<N;i++){
+  const ty=t[i];
+  if(heatView){px[i]=heatColor(T[i]);continue}
+  if(!ty){px[i]=BG;continue}
+  const c=E[ty].c;let s=sh[i];
+  if(ty===FIRE){const r=R();px[i]=r<.33?pack(255,220,90):r<.66?pack(255,130,30):pack(225,60,25);continue}
+  if(ty===PLASMA){const r=R();px[i]=r<.33?pack(255,255,255):r<.66?pack(255,120,255):pack(150,90,255);continue}
+  if(ty===LAVA||ty===MOLTEN)s+=Math.sin(f+i*.37)*14;
+  if(ty===DIAMOND&&R()<.03)s+=70;
+  if(ty===CLONE||ty===VOID)s+=Math.sin(f*.8+i*.11)*10;
+  px[i]=pack(c[0]+s,c[1]+s,c[2]+s);
+ }
+ cx.putImageData(img,0,0);
+}
+
+// painting
+let down=false,lx=-1,ly=-1,hx=-1,hy=-1,size=3;
+function paintAt(gx,gy){
+ const r=size-1;
+ for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+  if(dx*dx+dy*dy>r*r+r*.8)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;
+  if(tool===EMPTY){kill(i);T[i]=amb;continue}
+  const k=E[tool].k;if(t[i])continue;if(k!=='s'&&R()>.45)continue;
+  set(i,tool,tool===FIRE?20+R()*40:tool===PLANT?0:undefined,E[tool].t0===undefined?amb:undefined);
+ }
+}
+function grid(ev){const r=cv.getBoundingClientRect();return[Math.floor((ev.clientX-r.left)/r.width*W),Math.floor((ev.clientY-r.top)/r.height*H)]}
+function line(x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let s=0;s<=n;s++)paintAt(Math.round(x0+(x1-x0)*s/n),Math.round(y0+(y1-y0)*s/n))}
+cv.addEventListener('pointerdown',ev=>{down=true;cv.setPointerCapture(ev.pointerId);[lx,ly]=grid(ev);[hx,hy]=[lx,ly];paintAt(lx,ly);ev.preventDefault()});
+cv.addEventListener('pointermove',ev=>{const [x,y]=grid(ev);hx=x;hy=y;if(!down)return;line(lx,ly,x,y);lx=x;ly=y});
+const up=()=>down=false;cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',()=>{if(!down)hx=-1});
+
+// UI
+const pal=document.getElementById('pal'),book=document.getElementById('book'),toast=document.getElementById('toast'),read=document.getElementById('read');
+const hex=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+const btn=(ty,fresh)=>`<button class="el${ty===fresh?' new':''}" data-t="${ty}" aria-pressed="${ty===tool}"><i style="background:${ty===EMPTY?'repeating-linear-gradient(45deg,#fff3 0 3px,#0000 3px 6px)':hex(E[ty].c)}"></i>${E[ty].n}</button>`;
+function renderPal(fresh){
+ const disc=RECIPES.map(r=>r[0]).filter(ty=>found[ty]);
+ pal.innerHTML=GROUPS.map(([g,l])=>`<h3>${g}</h3><div class="pal">${l.map(ty=>btn(ty,fresh)).join('')}</div>`).join('')+
+  (disc.length?`<h3>Discovered</h3><div class="pal">${disc.map(ty=>btn(ty,fresh)).join('')}</div>`:'')+`<h3>Tools</h3><div class="pal">${btn(EMPTY)}</div>`;
+}
+function renderBook(){
+ const got=RECIPES.filter(r=>found[r[0]]).length;
+ document.getElementById('count').textContent=`${got} of ${RECIPES.length} discovered`+(got===RECIPES.length?' — master alchemist!':'');
+ book.innerHTML=RECIPES.map(([ty,rec])=>found[ty]?`<li><span>${rec}</span><b>→ ${E[ty].n}</b></li>`:`<li class="lock"><span>??? + ???</span><b>→ ???</b></li>`).join('');
+}
+let tt;
+function discover(ty){
+ found[ty]=1;try{localStorage.setItem('elab-found',JSON.stringify(found))}catch(e){}
+ const rec=RECIPES.find(r=>r[0]===ty)[1];
+ toast.textContent=`New discovery! ${rec} → ${E[ty].n}`;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600);
+ renderPal(ty);renderBook();
+}
+pal.addEventListener('click',ev=>{const b=ev.target.closest('.el');if(!b)return;tool=+b.dataset.t;for(const x of pal.querySelectorAll('.el'))x.setAttribute('aria-pressed',x===b)});
+document.getElementById('size').addEventListener('input',e=>size=+e.target.value);
+document.getElementById('amb').addEventListener('input',e=>{amb=+e.target.value;document.getElementById('ambv').textContent=amb+'°C'});
+const pb=document.getElementById('pause');
+pb.addEventListener('click',()=>{paused=!paused;pb.textContent=paused?'Play':'Pause'});
+const hb=document.getElementById('heat');
+hb.addEventListener('click',()=>{heatView=!heatView;hb.setAttribute('aria-pressed',heatView);document.getElementById('scale').classList.toggle('on',heatView)});
+document.getElementById('clear').addEventListener('click',()=>{t.fill(0);T.fill(amb)});
+document.getElementById('scene').addEventListener('click',()=>loadScene(cur));
+
+function rect(x0,y0,x1,y1,ty,keep){x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(W-1,x1|0);y1=Math.min(H-1,y1|0);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x;if(keep&&t[i])continue;t[i]=ty;sh[i]=ty?Math.round((R()*2-1)*(E[ty].v||0)):0;life[i]=0;vy[i]=0;T[i]=ty?E[ty].fix??E[ty].t0??amb:amb}}
+function disc(cx0,cy0,r,ty,keep){for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r)rect(cx0+x,cy0+y,cx0+x,cy0+y,ty,keep)}
+function ground(base,a,f,ty){for(let x=0;x<W;x++){const h=base+Math.round(Math.sin(x/f)*a+Math.sin(x/5)*1);rect(x,H-h,x,H-1,ty)}}
+function sprinkle(x0,y0,x1,y1,ty,p){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(R()<p)rect(x,y,x,y,ty,true)}
+const SCENES={
+ Garden:{amb:20,build(){
+  ground(6,2,13,SAND);
+  rect(8,70,10,H-7,STONE);rect(8,H-8,52,H-6,STONE);rect(50,70,52,H-7,STONE);rect(11,80,49,H-9,WATER);
+  rect(76,58,80,H-8,WOOD);rect(68,50,88,58,PLANT);rect(72,46,84,50,PLANT);
+  rect(112,40,150,42,STONE);rect(112,26,114,39,STONE);rect(148,26,150,39,STONE);rect(118,30,140,39,LAVA);
+  rect(100,88,140,H-8,OIL,true);rect(100,84,102,H-8,STONE);rect(142,84,144,H-8,STONE);rect(100,H-8,144,H-7,STONE);
+  rect(20,40,34,46,ICE);
+  rect(56,16,58,28,METAL);rect(72,16,74,28,METAL);rect(56,29,74,30,METAL);rect(59,20,71,28,WATER);rect(58,31,72,32,HEATER)}},
+ Volcano:{amb:20,build(){
+  ground(5,1,9,SAND);
+  for(let x=30;x<=118;x++){const top=Math.round(34+Math.abs(x-74)*1.25);rect(x,top,x,H-1,STONE)}
+  rect(68,30,80,44,EMPTY);rect(66,40,67,44,STONE);rect(81,40,82,44,STONE);rect(68,45,80,46,STONE);
+  rect(66,4,82,38,LAVA);
+  for(const hx of [6,22]){rect(hx,H-18,hx+11,H-6,WOOD);rect(hx+3,H-14,hx+8,H-8,EMPTY);rect(hx-1,H-21,hx+12,H-19,WOOD)}
+  rect(122,H-24,W-1,H-6,WATER,true);rect(119,H-26,121,H-6,STONE)}},
+ Winter:{amb:-15,build(){
+  ground(4,1,11,STONE);ground(9,2,17,SNOW);rect(0,H-4,W-1,H-1,STONE);
+  rect(84,H-22,154,H-5,EMPTY);rect(82,H-24,83,H-4,STONE);rect(155,H-24,156,H-4,STONE);rect(82,H-4,156,H-3,STONE);
+  rect(84,H-17,154,H-5,WATER);rect(84,H-19,154,H-18,ICE);
+  rect(14,H-36,15,H-10,WOOD);rect(48,H-36,49,H-10,WOOD);rect(14,H-38,49,H-37,WOOD);rect(14,H-11,49,H-9,WOOD);rect(18,H-40,45,H-39,SNOW);
+  rect(60,H-13,72,H-11,WOOD);rect(63,H-15,69,H-14,FIRE);for(let i=0;i<W*H;i++)if(t[i]===FIRE)life[i]=30;
+  sprinkle(0,4,W-1,40,SNOW,.02)}},
+ Foundry:{amb:25,build(){
+  ground(5,0,9,STONE);
+  rect(6,H-32,8,H-6,STONE);rect(40,H-32,42,H-6,STONE);rect(6,H-7,42,H-5,STONE);rect(9,H-26,39,H-8,LAVA);
+  rect(15,H-40,18,H-14,METAL);rect(29,H-44,32,H-14,METAL);
+  rect(52,H-24,54,H-6,METAL);rect(86,H-24,88,H-6,METAL);rect(52,H-7,88,H-5,METAL);rect(55,H-18,85,H-8,WATER);
+  rect(100,H-30,102,H-6,GLASS);rect(132,H-30,134,H-6,GLASS);rect(100,H-7,134,H-5,GLASS);rect(103,H-22,131,H-8,CRYO);
+  rect(140,40,156,41,METAL);rect(140,42,156,43,HEATER);rect(140,30,156,39,SAND);rect(138,30,139,41,METAL);rect(157,30,158,41,METAL);
+  rect(60,22,80,23,METAL);rect(58,24,82,25,HEATER);rect(62,14,78,21,SALTW);rect(60,14,61,21,METAL);rect(79,14,80,21,METAL)}},
+ Demolition:{amb:20,build(){
+  ground(6,0,9,STONE);
+  for(const [x0,h,m] of [[20,46,STONE],[64,60,WOOD],[112,52,STONE]]){
+   rect(x0,H-6-h,x0+18,H-7,m);for(let y=H-6-h+4;y<H-12;y+=8)rect(x0+3,y,x0+15,y+3,EMPTY);rect(x0+5,H-12,x0+13,H-7,GUN)}
+  rect(0,H-7,19,H-7,OIL);rect(38,H-7,63,H-7,OIL);rect(83,H-7,111,H-7,OIL);
+  rect(140,H-30,156,H-28,GLASS);rect(140,H-27,141,H-7,GLASS);rect(155,H-27,156,H-7,GLASS);rect(142,H-27,154,H-7,METH)}},
+ Desert:{amb:42,build(){
+  ground(8,4,20,SAND);
+  rect(4,H-40,30,H-9,STONE);rect(8,H-46,24,H-41,STONE);
+  rect(52,H-10,96,H-4,EMPTY);rect(52,H-9,96,H-4,WATER);rect(50,H-3,98,H-1,MUD);
+  for(const cx0 of [44,104]){rect(cx0,H-30,cx0+2,H-9,PLANT);rect(cx0-4,H-24,cx0-3,H-18,PLANT);rect(cx0-3,H-18,cx0-1,H-17,PLANT);rect(cx0+4,H-27,cx0+5,H-20,PLANT);rect(cx0+3,H-20,cx0+3,H-19,PLANT)}
+  sprinkle(56,10,92,20,SEED,.05);
+  rect(118,H-12,W-1,H-9,SALT,true);rect(130,H-20,150,H-16,METAL)}},
+ 'Mad lab':{amb:20,build(){
+  ground(5,0,9,STONE);
+  rect(8,30,20,32,CLONE);rect(9,27,19,29,SAND);
+  rect(26,H-7,54,H-6,VOID);
+  rect(62,H-18,90,H-6,METAL);rect(64,H-24,88,H-19,THERM);
+  rect(96,H-26,98,H-6,STONE);rect(124,H-26,126,H-6,STONE);rect(96,H-6,126,H-5,STONE);rect(99,H-16,123,H-7,LAVA);rect(100,H-30,122,H-27,CLAY);
+  rect(132,8,156,10,ICE);rect(132,H-30,134,H-6,GLASS);rect(154,H-30,156,H-6,GLASS);rect(132,H-6,156,H-5,HEATER);rect(135,H-24,153,H-7,WATER);
+  rect(36,40,48,48,HONEY)}},
+ Empty:{amb:20,build(){}}};
+let cur='Garden';
+const chips=document.getElementById('chips');
+chips.innerHTML=Object.keys(SCENES).map(k=>`<button class="chip" data-s="${k}" aria-pressed="false">${k}</button>`).join('');
+chips.addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(b)loadScene(b.dataset.s)});
+function loadScene(k){
+ cur=k;const s=SCENES[k];amb=s.amb;
+ const a=document.getElementById('amb');a.value=amb;document.getElementById('ambv').textContent=amb+'°C';
+ t.fill(0);T.fill(amb);s.build();
+ for(const c of chips.children)c.setAttribute('aria-pressed',c.dataset.s===k);
+}
+renderPal();renderBook();loadScene('Garden');
+let fr=0;
+(function loop(){
+ if(!paused){step();if(down)paintAt(lx,ly)}
+ draw();
+ if(++fr%6===0){if(hx>=0&&hy>=0&&hx<W&&hy<H){const i=hy*W+hx;read.style.display='';read.textContent=`${t[i]?E[t[i]].n:'Air'} · ${Math.round(T[i])}°C`}else read.style.display='none'}
+ requestAnimationFrame(loop)})();
+}
+</script>
+</body></html>

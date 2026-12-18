@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starfuel Clicker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: polished mobile idle game, chunky, glossy, juicy
+   IDEA: a premium phone game screen: resource bar, viewport, card shop, bottom nav
+   PICTURE: a shaded 3D ship with orbiting drones over a textured, lit planet
+   COLOUR and TYPE: deep violet space, candy-glossy buttons (green buy, cyan equip, gold rewards); Lilita One + Nunito
+   LAYOUT: resource bar + scene on top, card shop below, bottom nav on phones; two columns on desktop */
+:root{color-scheme:dark;--bg:#120a2e;--panel:#22164a;--card:#2c1d5e;--line:#4a3590;--ink:#fff;--dim:#c3b6f0;--teal:#3ef0c8;--coral:#ff6b5b;--gold:#ffd24a;--glow:#4fa3ff;--g:"Lilita One",Nunito,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#2a1766,#120a2e 60%) fixed #120a2e;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+h1,h2,h3,h4{margin:0;font-family:var(--g);font-weight:400;letter-spacing:.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;gap:14px;max-width:1240px;margin:auto;padding:10px max(2vw,10px) 24px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.shop{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}}
+@media(max-width:899px){body{padding-bottom:86px}}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lvl{display:flex;align-items:center;flex:1}
+.lvb{width:48px;height:48px;flex:none;display:grid;place-items:center;font:22px var(--g);background:radial-gradient(circle at 35% 30%,#8fd8ff,#2a6cff 60%,#1a3a9a);border:3px solid #fff;border-radius:50%;box-shadow:0 3px 0 #0b1d5a,0 0 16px #3a8bff88;z-index:1;text-shadow:0 2px 0 #0b1d5a}
+.xp{position:relative;flex:1;height:24px;margin-left:-14px;background:#0b0620;border:2px solid #5a44b0;border-left:0;border-radius:0 12px 12px 0;overflow:hidden;box-shadow:inset 0 3px 5px #000a}
+.xp i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#a0ffe6,#2bd8a8 60%,#1fb08a);box-shadow:inset 0 -4px 0 #0005,inset 0 3px 0 #fff6;transition:width .3s}
+.xp span{position:relative;display:block;text-align:center;font:13px/20px var(--g);text-shadow:0 1px 0 #000,0 0 3px #000;padding-left:10px}
+.rk{display:grid;line-height:1.05;text-align:right;font-size:11px;color:var(--dim);font-weight:800}.rk b{font:17px var(--g);font-weight:400;color:var(--gold);text-shadow:0 2px 0 #5a3a00}
+.icb{width:46px;height:46px;flex:none;border-radius:14px;border:2px solid #7a64e0;background:linear-gradient(#6a54d8,#3a2a88);box-shadow:inset 0 2px 0 #ffffff50,0 4px 0 #1e1450;display:grid;place-items:center}
+.icb svg{width:24px;height:24px}
+.icb:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff50,0 1px 0 #1e1450}
+.res{display:flex;gap:10px;margin-bottom:10px}
+.pill{position:relative;display:flex;align-items:center;gap:6px;height:46px;padding:0 14px 0 42px;margin-left:18px;background:linear-gradient(#1a0f40,#0e0828);border:2px solid #5a44b0;border-radius:14px;box-shadow:inset 0 3px 6px #000a,0 3px 0 #0a0520}
+.pill.main{flex:1}
+.pill b{font:clamp(22px,5.5vw,30px)/1 var(--g);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 0 #000;transition:transform .08s;display:inline-block}
+#oil.bump{transform:scale(1.14);color:#c8fff0}
+.pill small{margin-left:auto;color:var(--teal);font:15px var(--g);white-space:nowrap;text-shadow:0 2px 0 #000}
+.ico{position:absolute;left:-18px;top:50%;transform:translateY(-50%);width:54px;height:54px;filter:drop-shadow(0 3px 0 #0009)}
+.ico svg{width:100%;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:#ffffff12;border-radius:999px;padding:3px 11px;font-size:13px;color:var(--dim);white-space:nowrap;font-weight:800}
+.chips b{color:#fff;font-family:var(--g);font-weight:400;font-size:15px}
+</style>
+<div class="wrap">
+<main>
+<header class="hud">
+  <h1 class="sr">Starfuel Clicker</h1>
+  <div class="top">
+    <div class="lvl"><div class="lvb" id="lvn">1</div><div class="xp"><i id="xpb"></i><span id="xpt">0 / 40 XP</span></div></div>
+    <div class="rk"><span>RANK</span><b id="rk">Cadet</b></div>
+    <button class="icb" id="snd" aria-label="Sound on"></button>
+  </div>
+  <div class="res">
+    <div class="pill main"><span class="ico" id="oilico"><svg viewBox="0 0 50 50"><defs><radialGradient id="dg" cx=".35" cy=".4" r=".8"><stop offset="0" stop-color="#6a58b0"/><stop offset=".5" stop-color="#1e1440"/><stop offset="1" stop-color="#05020f"/></radialGradient><linearGradient id="dr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ef0c8"/><stop offset=".5" stop-color="#b06bff"/><stop offset="1" stop-color="#ff6b5b"/></linearGradient></defs><path d="M25 3C25 3 9 21 9 32a16 16 0 0 0 32 0C41 21 25 3 25 3Z" fill="url(#dg)" stroke="url(#dr)" stroke-width="3"/><path d="M16 31a9 9 0 0 0 6 9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/><ellipse cx="20" cy="21" rx="3" ry="6" fill="#fff" opacity=".4" transform="rotate(28 20 21)"/></svg></span><b id="oil">0</b><small id="psmall">+0/s</small></div>
+    <div class="pill"><span class="ico"><svg viewBox="0 0 50 50"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b0"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#e08a0a"/></linearGradient></defs><path d="M25 3l6.5 13.5 14.5 2-10.5 10.2 2.6 14.6L25 36.4l-13.1 6.9 2.6-14.6L4 18.5l14.5-2Z" fill="url(#sg)" stroke="#8a4a00" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 18l7-3" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/></svg></span><b id="st">0</b></div>
+  </div>
+  <div class="chips"><span>Per tap <b id="pc">1</b></span><span>Per second <b id="ps">0</b></span><span>Total boost <b id="tm">×1</b></span></div>
+</header>
+
+<style>
+.scene{position:relative;height:clamp(360px,56vh,560px);border-radius:24px;overflow:hidden;border:3px solid #6a54d0;box-shadow:inset 0 0 0 2px #0007,0 6px 0 #1a0f40,0 12px 30px #000a;isolation:isolate;
+background:radial-gradient(120% 70% at 50% 110%,color-mix(in srgb,var(--glow) 45%,transparent),transparent 60%),radial-gradient(45% 32% at 82% 14%,#8a2daa55,transparent 70%),radial-gradient(40% 30% at 12% 34%,#1d5aaa44,transparent 70%),linear-gradient(#06031a,#1a0f3a)}
+.scene.shake{animation:shake .3s}
+@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+#sky{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.planet{position:absolute;inset:auto 0 0 0;height:40%;z-index:1}
+.planet svg{width:100%;height:100%;display:block}
+.where,.next{position:absolute;top:10px;z-index:3;background:#0009;border:2px solid #ffffff22;border-radius:999px;padding:4px 12px;font:14px var(--g);color:#fff;text-shadow:0 1px 0 #000}
+.where{left:10px}.where b{color:var(--teal);font-weight:400;margin-left:4px}
+.next{right:10px;display:flex;align-items:center;gap:8px;line-height:1.15;padding:4px 6px 4px 12px;font-size:12px;text-align:right}
+.next b{color:var(--gold);font-weight:400}
+.next i{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset -5px -5px 8px rgba(0,0,0,.5),0 0 10px #fff3}
+.rush{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:3;background:linear-gradient(#fff3a0,#ffc21a);color:#5a2a00;font:18px var(--g);padding:5px 18px;border-radius:14px;border:3px solid #fff;white-space:nowrap;box-shadow:0 4px 0 #a8600b;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{box-shadow:0 4px 0 #a8600b,0 0 26px var(--gold)}}
+#ship{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:clamp(150px,30vw,200px);aspect-ratio:1;background:none;border:0;padding:0;z-index:2;touch-action:manipulation;border-radius:50%}
+.bob{width:100%;height:100%;animation:bob 3s ease-in-out infinite}
+#shipart{width:100%;height:100%;transition:transform .09s}
+#ship.tl #shipart{transform:rotate(-9deg) scale(.9)}#ship.tr #shipart{transform:rotate(9deg) scale(.9)}
+#shipart svg,.mini svg,.sship svg{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 16px rgba(0,0,0,.6))}
+@keyframes bob{50%{transform:translateY(-10px) rotate(2deg)}}
+.fl{transform-box:fill-box;transform-origin:50% 0;animation:fl .14s infinite alternate}
+@keyframes fl{to{transform:scaleY(.72)}}
+.blink{animation:blink 1s infinite alternate}@keyframes blink{to{opacity:.25}}
+.pop{position:absolute;z-index:5;pointer-events:none;font:24px var(--g);color:#fff;text-shadow:0 3px 0 #1a0b3a,0 0 3px #1a0b3a,0 0 3px #1a0b3a;animation:pop .9s ease-out forwards;white-space:nowrap;transform:translate(-50%,-50%)}
+.pop.crit{color:#ff8a7a;font-size:34px}.pop.gold{color:var(--gold);font-size:28px}.pop.auto{color:#d9ccff;font-size:16px}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.5)}15%{transform:translate(-50%,-60%) scale(1.15)}100%{transform:translate(-50%,-160%) scale(1);opacity:0}}
+.ast{position:absolute;left:0;top:0;width:66px;height:66px;border:0;padding:0;background:none;z-index:4;touch-action:manipulation;filter:drop-shadow(0 0 14px #ffd24acc)}
+.ast svg{width:100%;height:100%}
+.combo{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);width:min(260px,72%);z-index:3;text-align:center;font:14px var(--g);text-shadow:0 2px 0 #000}
+.bar{height:16px;border-radius:10px;background:#000a;border:2px solid #fff8;overflow:hidden;margin-bottom:3px;box-shadow:0 3px 0 #0006}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold),var(--coral));box-shadow:inset 0 4px 0 #fff6,inset 0 -3px 0 #0003;transition:width .1s}
+.hint{position:absolute;bottom:6px;width:100%;text-align:center;margin:0;font-size:13px;font-weight:800;color:#fff;opacity:.8;z-index:3;text-shadow:0 1px 4px #000}
+.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);background:linear-gradient(#a0ffe6,#2bd8a8);color:#0b3a2e;font:17px var(--g);padding:10px 18px;border-radius:16px;border:3px solid #fff;box-shadow:0 5px 0 #0a7a60,0 10px 24px #0008;z-index:35;transition:transform .35s cubic-bezier(.3,1.5,.6,1);max-width:92vw;text-align:center;pointer-events:none}
+.toast.on{transform:translate(-50%,0)}.toast.g{background:linear-gradient(#fff3a0,#ffc21a);color:#5a2a00;box-shadow:0 5px 0 #a8600b,0 10px 24px #0008}
+.fly{position:fixed;left:0;top:0;width:28px;height:28px;z-index:25;pointer-events:none;transition:transform .55s cubic-bezier(.5,-.4,.7,1)}
+.fly svg{width:100%;height:100%}
+.modal{position:fixed;inset:0;z-index:30;background:#050214b0;display:grid;place-items:center;padding:20px;backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.box{width:min(380px,100%);background:linear-gradient(#4a34a0,#24174f);border:3px solid #8a74f0;border-radius:28px;box-shadow:inset 0 3px 0 #ffffff40,0 8px 0 #120a2e,0 24px 50px #000c;padding:24px 18px 18px;text-align:center;position:relative;isolation:isolate;animation:popin .4s cubic-bezier(.3,1.6,.6,1)}
+@keyframes popin{from{transform:scale(.5);opacity:0}}
+.burst{position:absolute;left:50%;top:-40px;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:repeating-conic-gradient(#ffd24a30 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);animation:spin 10s linear infinite;z-index:-1;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.box h2{font-size:36px;line-height:1.05;color:var(--gold);text-shadow:0 3px 0 #6a3a00,0 0 20px #ffd24a66}
+.box p{color:var(--dim);margin:8px 0 6px;font-weight:700}
+.reward{display:flex;align-items:center;justify-content:center;gap:8px;font:38px var(--g);margin:6px 0 16px;text-shadow:0 3px 0 #000}
+.reward:empty{margin:6px 0}
+.reward svg{width:50px;height:50px;filter:drop-shadow(0 3px 0 #0008)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 4px}
+.days div{background:#0e0828;border:2px solid #4a3590;border-radius:10px;padding:6px 0;font:12px var(--g);color:var(--dim);line-height:1.1}
+.days div.got{background:linear-gradient(#7dff8a,#22a03a);border-color:#d0ffd8;color:#fff}
+.days div.now{border-color:var(--gold);box-shadow:0 0 14px var(--gold);color:#fff;background:linear-gradient(#6a54d8,#3a2a88)}
+.splash{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:16px;background:radial-gradient(circle at 50% 40%,#3a1d7a,#0a0520 70%);transition:opacity .45s}
+.splash.off{opacity:0;pointer-events:none}
+.sship{width:130px;height:130px;animation:bob 2s ease-in-out infinite}
+.splash h1{font-size:clamp(46px,12vw,76px);line-height:.92;text-align:center;color:#fff;text-shadow:0 5px 0 #6b2fd0,0 10px 0 #2a1060,0 0 40px #9b7bff}
+.splash h1 span{display:block;color:var(--gold);text-shadow:0 5px 0 #a8600b,0 10px 0 #4a2a00,0 0 40px #ffd24a88}
+.load{width:230px;height:20px;border:3px solid #fff;border-radius:12px;background:#0009;overflow:hidden}
+.load i{display:block;height:100%;width:0;background:linear-gradient(#a0ffe6,#2bd8a8);box-shadow:inset 0 4px 0 #fff6;animation:load 1.1s ease-out forwards}
+@keyframes load{to{width:100%}}
+.splash p{margin:0;font:15px var(--g);color:var(--dim)}
+</style>
+<section class="scene" id="scene">
+  <canvas id="sky"></canvas>
+  <div class="planet" id="planet"></div>
+  <div class="where"><span id="pname">Orbiting Earth</span><b id="pmult">×1</b></div>
+  <div class="next" id="next"></div>
+  <div class="rush" id="rush" hidden>Oil Rush ×5 · <span id="rusht">15</span>s</div>
+  <button id="ship" aria-label="Tap the ship to mine oil"><div class="bob"><div id="shipart"></div></div></button>
+  <div class="combo"><div class="bar"><i id="cbar"></i></div><span id="ctext">Combo ×1.00</span></div>
+  <p class="hint" id="hint">Tap fast to build a combo · catch golden asteroids</p>
+</section>
+</main>
+
+<style>
+.shop{background:linear-gradient(#2c1d62,#1c1240);border:3px solid #5a44b0;border-radius:24px;padding:12px;box-shadow:inset 0 3px 0 #ffffff1a,0 6px 0 #0e0828}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px;position:sticky;top:-12px;background:#1a1040;padding:6px;border-radius:18px;z-index:2;box-shadow:inset 0 3px 6px #0008}
+@media(max-width:899px){.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;border-radius:22px 22px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(#34246e,#1a1040);border-top:3px solid #6a54d0;box-shadow:0 -8px 24px #000a;z-index:10}}
+.tabs button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:58px;border-radius:14px;border:0;background:none;font:11.5px var(--g);color:var(--dim);padding:6px 0 4px;transition:transform .1s}
+.tabs button svg{width:26px;height:26px;filter:drop-shadow(0 2px 0 #0008);transition:transform .15s}
+.tabs button[aria-selected=true]{background:linear-gradient(#7a64e8,#4a36a8);color:#fff;box-shadow:inset 0 2px 0 #ffffff50,0 3px 0 #1a1040}
+.tabs button[aria-selected=true] svg{transform:scale(1.15) translateY(-2px)}
+.badge{position:absolute;top:0;right:calc(50% - 26px);min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:linear-gradient(#ff7a7a,#e0263a);border:2px solid #fff;font:12px/17px var(--g);color:#fff;box-shadow:0 2px 0 #7a0a1a;animation:bpop .3s}
+.badge:empty{display:none}
+@keyframes bpop{from{transform:scale(0)}}
+.shop h3{font-size:20px;margin:18px 0 8px;color:#fff;text-shadow:0 2px 0 #000}
+.note{font-size:14px;color:var(--dim);margin:10px 0 0;font-weight:700}
+.list{display:grid;gap:9px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;background:linear-gradient(#3e2b82,#2c1d5e);border:2px solid #5e48b8;border-radius:18px;padding:10px 10px 10px 12px;box-shadow:inset 0 2px 0 #ffffff22,0 4px 0 #160d36}
+.item.flash{animation:flash .45s}
+@keyframes flash{50%{box-shadow:0 0 0 3px var(--gold),0 0 26px var(--gold);transform:scale(1.02)}}
+.tile{position:relative;width:56px;height:56px;border-radius:15px;display:grid;place-items:center;border:2px solid #ffffff55;box-shadow:inset 0 4px 0 #ffffff55,inset 0 -5px 0 #0004,0 3px 0 #0007}
+.tile svg{width:32px;height:32px;filter:drop-shadow(0 2px 0 #0006)}
+.own{position:absolute;bottom:-8px;right:-8px;min-width:26px;height:24px;padding:0 6px;border-radius:12px;background:linear-gradient(#3a2a88,#1a0f40);border:2px solid #fff;font:13px/20px var(--g);text-align:center;white-space:nowrap;box-shadow:0 2px 0 #0008}
+.item h4{font-size:17px;line-height:1.1;text-shadow:0 2px 0 #0009}
+.item p{margin:2px 0 0;font-size:13px;color:var(--dim);line-height:1.3;font-weight:700}
+.item p.ms{color:#e0d4ff;font-size:12px}
+.mx{font-family:var(--g);font-weight:400;color:var(--teal)}
+.prog{height:9px;border-radius:5px;background:#0e0828;margin-top:6px;overflow:hidden;box-shadow:inset 0 2px 3px #000a}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9b7bff,#ff5fd2);box-shadow:inset 0 3px 0 #fff5;border-radius:5px;transition:width .2s}
+.buy{min-height:50px;min-width:98px;border:2px solid #b8ffbf;border-radius:15px;background:linear-gradient(#8aff96,#34c84e 55%,#22a03a);color:#fff;font:17px var(--g);padding:0 12px;white-space:nowrap;text-shadow:0 2px 0 #0d5a1c;box-shadow:inset 0 3px 0 #ffffff80,inset 0 -4px 0 #0002,0 5px 0 #13652a;transition:transform .06s}
+.buy:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 3px 0 #ffffff80,0 1px 0 #13652a}
+.buy:disabled{background:linear-gradient(#5e508e,#40336e);border-color:#7a6cb0;color:#b3a8dc;text-shadow:0 1px 0 #0006;box-shadow:inset 0 2px 0 #ffffff25,0 5px 0 #22164a;cursor:default}
+.buy.ok{background:linear-gradient(#a0f8ff,#2bc4d8 55%,#1a9cb8);border-color:#d0fcff;text-shadow:0 2px 0 #0a5a6b;box-shadow:inset 0 3px 0 #ffffffa0,0 5px 0 #0b6b80;color:#fff}
+.buy.big{width:100%;min-height:58px;font-size:24px}
+.mode{display:flex;gap:6px;margin-bottom:10px;align-items:center;font:15px var(--g);color:var(--dim)}
+.mode button{min-height:38px;min-width:56px;border-radius:12px;border:2px solid #5e48b8;background:linear-gradient(#3e2b82,#2c1d5e);font:15px var(--g);box-shadow:0 3px 0 #160d36}
+.mode button.on{background:linear-gradient(#ffb06a,#ff6b3a);border-color:#ffd8b8;text-shadow:0 2px 0 #8a2a00;box-shadow:inset 0 2px 0 #fff8,0 3px 0 #8a2a00}
+.pl{grid-template-columns:auto minmax(0,1fr) auto}
+.dot{width:56px;height:56px;border-radius:50%;flex:none;border:2px solid #ffffff44;box-shadow:inset -8px -8px 12px rgba(0,0,0,.5),inset 4px 4px 8px #fff4,0 0 14px #fff2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:9px}
+.skin{position:relative;background:radial-gradient(90% 60% at 50% 0,color-mix(in srgb,var(--rc) 50%,transparent),transparent 75%),linear-gradient(#3e2b82,#24174f);border:2px solid color-mix(in srgb,var(--rc) 70%,#4a3590);border-radius:18px;padding:12px 10px 10px;display:grid;gap:5px;text-align:center;box-shadow:inset 0 2px 0 #ffffff22,0 4px 0 #160d36}
+.skin.eq{box-shadow:0 0 0 3px var(--teal),0 0 22px #3ef0c888}
+.rar{justify-self:center;font:12px var(--g);padding:2px 10px;border-radius:8px;background:var(--rc);color:#fff;text-shadow:0 1px 0 #0008;box-shadow:inset 0 2px 0 #fff6,0 2px 0 #0006}
+.mini{height:94px}
+.skin h4{font-size:15px;text-shadow:0 2px 0 #0009}.skin p{margin:0;font-size:13px;color:var(--dim);font-weight:800}
+.skin .buy{min-width:0;font-size:15px;min-height:44px}
+.reb{text-align:center;padding:8px 4px}
+.reb .big{font:clamp(46px,9vw,64px)/1 var(--g);color:var(--gold);text-shadow:0 4px 0 #6a3a00}
+.reb .big small{font-size:18px;color:var(--dim);text-shadow:none}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0;text-align:left}
+.stats div{background:linear-gradient(#3e2b82,#2c1d5e);border:2px solid #5e48b8;border-radius:14px;padding:8px 12px;font-size:12px;color:var(--dim);font-weight:800;box-shadow:0 3px 0 #160d36}
+.stats b{display:block;font:20px var(--g);font-weight:400;color:#fff;font-variant-numeric:tabular-nums}
+.reb .buy{width:100%;min-height:58px;font-size:20px}
+.reset{margin-top:22px;background:none;border:2px solid #5e48b8;color:var(--dim);border-radius:12px;min-height:42px;padding:0 14px;font-size:13px;font-weight:800}
+.tro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;background:linear-gradient(#3e2b82,#2c1d5e);border:2px solid #4a3590;border-radius:16px;padding:8px 10px;opacity:.5;filter:grayscale(.6)}
+.tro.got{opacity:1;filter:none;border-color:#ffd24a;box-shadow:0 0 12px #ffd24a44}
+.tro svg{width:38px;height:38px}
+.tro h4{font-size:14px;line-height:1.15}.tro p{margin:0;font-size:12px;color:var(--dim);font-weight:700}
+.stview{position:relative;height:clamp(190px,34vw,250px);border-radius:18px;overflow:hidden;border:3px solid #6a54d0;box-shadow:inset 0 0 0 2px #0007,0 5px 0 #160d36;--f:0}
+.stview svg{width:100%;height:100%;display:block}
+.nod{transform-box:fill-box;transform-origin:45% 25%;animation:nod 1.6s ease-in-out infinite}
+@keyframes nod{50%{transform:rotate(-14deg)}}
+.smoke{transform-box:fill-box;transform-origin:center;animation:smoke 2.1s ease-out infinite}
+@keyframes smoke{from{transform:translate(0,0) scale(.6);opacity:.8}to{transform:translate(6px,-22px) scale(2.2);opacity:0}}
+.tf{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(var(--f));transition:transform .3s}
+.flow{animation:flow .8s linear infinite}@keyframes flow{to{stroke-dashoffset:-8}}
+.rover{animation:rover 18s linear infinite}
+@keyframes rover{0%{transform:translate(-30px,196px)}48%{transform:translate(430px,196px)}50%{transform:translate(430px,212px) scaleX(-1)}98%{transform:translate(-30px,212px) scaleX(-1)}100%{transform:translate(-30px,196px)}}
+#strocket.launch{animation:launch 1.4s ease-in forwards}#strocket.launch .fl{opacity:1}
+@keyframes launch{0%{transform:translateY(0)}15%{transform:translate(1px,2px)}100%{transform:translateY(-240px)}}
+.tank{position:relative;height:30px;margin:12px 0 10px;border-radius:16px;background:#0b0620;border:3px solid #5e48b8;overflow:hidden;box-shadow:inset 0 3px 6px #000a}
+.tank i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#a0ffe6,#2bd8a8 55%,#1a9c80);box-shadow:inset 0 4px 0 #fff6,inset 0 -4px 0 #0003;transition:width .3s}
+.tank span{position:relative;display:block;text-align:center;font:15px/24px var(--g);text-shadow:0 2px 0 #000}
+.autoh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.autoh div{background:linear-gradient(#3e2b82,#2c1d5e);border:2px solid #5e48b8;border-radius:16px;padding:10px 12px;font-size:12px;color:var(--dim);font-weight:800;box-shadow:0 3px 0 #160d36}
+.autoh b{display:block;font:28px/1.1 var(--g);font-weight:400;color:#d9ccff;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #000}
+</style>
+<aside class="shop">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="up" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#34c84e"/><rect x="2" y="2" width="20" height="9" rx="6" fill="#fff" opacity=".25"/><path d="M12 5.5l6.5 7.5h-4v5.5h-5V13h-4z" fill="#fff"/></svg>Upgrades<span class="badge" id="bd-up"></span></button>
+    <button role="tab" data-t="ac" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="5" fill="#9b7bff"/><rect x="11" y="2.5" width="2" height="5" fill="#d9ccff"/><circle cx="12" cy="2.6" r="2.1" fill="#ff6b5b"/><circle cx="8.5" cy="13.5" r="2.4" fill="#fff"/><circle cx="15.5" cy="13.5" r="2.4" fill="#fff"/><circle cx="8.5" cy="13.5" r="1" fill="#2a1766"/><circle cx="15.5" cy="13.5" r="1" fill="#2a1766"/><rect x="8" y="17.3" width="8" height="1.8" rx=".9" fill="#2a1766"/></svg>Auto<span class="badge" id="bd-ac"></span></button>
+    <button role="tab" data-t="st" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M1 21q11-5 22 0v2H1z" fill="#b4b4c8"/><path d="M5 19a6 6 0 0 1 12 0z" fill="#b9a8ff"/><path d="M8 15a3 3 0 0 1 3-3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M19 19V9" stroke="#ff8a3a" stroke-width="2"/><path d="M16 10l7-2" stroke="#ff8a3a" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="6" r="1.6" fill="#ff4d5e"/><circle cx="5" cy="5" r="3" fill="#ffd24a"/></svg>Station<span class="badge" id="bd-st"></span></button>
+    <button role="tab" data-t="pl" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="#ff8a52"/><path d="M7.5 9.5a7 7 0 0 1 4-3" stroke="#ffd0b0" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="12" rx="11.3" ry="3.6" fill="none" stroke="#ffd24a" stroke-width="2" transform="rotate(-20 12 12)"/></svg>Planets<span class="badge" id="bd-pl"></span></button>
+    <button role="tab" data-t="sk" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M10 16.5h4l-2 6z" fill="#ffb03a"/><path d="M8.6 11L4.5 17.5l4-1zM15.4 11l4.1 6.5-4-1z" fill="#3a7bff"/><path d="M12 1.5c4.2 3.2 4.7 9.5 3.6 15H8.4C7.3 11 7.8 4.7 12 1.5z" fill="#fff"/><circle cx="12" cy="9" r="2.2" fill="#7fe3ff" stroke="#3a7bff" stroke-width="1"/></svg>Skins<span class="badge" id="bd-sk"></span></button>
+    <button role="tab" data-t="rb" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-8.5 6" stroke="#3ef0c8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M.8 5.5l3.4 5 4.6-3.4z" fill="#3ef0c8"/><path d="M12 7.2l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#ffd24a"/></svg>Rebirth<span class="badge" id="bd-rb"></span></button>
+    <button role="tab" data-t="tr" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 5H3.5a3.5 3.5 0 0 0 4 4.5M17 5h3.5a3.5 3.5 0 0 1-4 4.5" stroke="#ffb020" stroke-width="2.2" fill="none"/><path d="M6.5 2.5h11V8a5.5 5.5 0 0 1-11 0z" fill="#ffd24a"/><path d="M9 4v4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><rect x="10.5" y="13" width="3" height="4.5" fill="#e0a020"/><rect x="7" y="17.5" width="10" height="4" rx="1.5" fill="#c0801a"/></svg>Trophies<span class="badge" id="bd-tr"></span></button>
+  </div>
+  <section id="t-up">
+    <div class="mode">Buy <button data-m="1" class="on">×1</button><button data-m="10">×10</button><button data-m="max">Max</button></div>
+    <div class="list" id="ulist"></div>
+    <h3>Boosters</h3>
+    <div class="list" id="blist"></div>
+  </section>
+  <section id="t-ac" hidden>
+    <div class="autoh"><div><b id="aps">0</b>auto taps per second</div><div><b id="apv">0</b>oil per second from robots</div></div>
+    <p class="note" style="margin:0 0 10px">Auto-clickers tap the ship for you, critical taps included. Each one you own orbits your ship and zaps it.</p>
+    <div class="mode">Buy <button data-m="1" class="on">×1</button><button data-m="10">×10</button><button data-m="max">Max</button></div>
+    <div class="list" id="aclist"></div>
+  </section>
+  <section id="t-st" hidden>
+    <div class="stview" id="stview"></div>
+    <div class="tank"><i id="stfill"></i><span id="sttxt">Tank empty</span></div>
+    <button class="buy big" id="stcol" disabled>Collect</button>
+    <p class="note" id="stinfo"></p>
+    <h3>Station modules</h3>
+    <div class="list" id="stlist"></div>
+  </section>
+  <section id="t-pl" hidden><p class="note" style="margin:0 0 10px">Fly further out for bigger oil multipliers. Each trip costs oil, and rebirth sends you back to Earth.</p><div class="list" id="plist"></div></section>
+  <section id="t-sk" hidden><p class="note" style="margin:0 0 10px">Every skin boosts all oil you get. Some cost oil, the rarest unlock with rebirths. Skins are kept forever.</p><div class="grid" id="klist"></div></section>
+  <section id="t-rb" hidden>
+    <div class="reb">
+      <div class="big"><span id="rg">0</span> <small>stars on rebirth</small></div>
+      <p class="note">Rebirth resets oil, upgrades, boosters and planets, but every star gives +10% oil forever. Skins, trophies and your Moon station are kept.</p>
+      <div class="stats"><div>Stars owned<b id="r1">0</b></div><div>Star bonus<b id="r2">+0%</b></div><div>Oil this run<b id="r3">0</b></div><div>Rebirths<b id="r4">0</b></div></div>
+      <button class="buy" id="rbtn">Rebirth</button>
+      <p class="note" id="rnote"></p>
+    </div>
+  </section>
+  <section id="t-tr" hidden>
+    <p class="note" style="margin:0 0 10px" id="trsum"></p>
+    <div class="grid" id="alist"></div>
+    <h3>Pilot stats</h3>
+    <div class="stats" id="stats"></div>
+    <button class="reset" id="reset">Reset all progress</button>
+  </section>
+</aside>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="burst"></div><h2 id="mt"></h2><p id="ms"></p><div id="md"></div><div class="reward" id="mr"></div><button class="buy big" id="mb">OK</button></div></div>
+<div class="splash" id="splash"><div class="sship" id="sship"></div><h1>Starfuel<span>Clicker</span></h1><div class="load"><i></i></div><p>Fueling rockets…</p></div>
+
+<script>
+{
+const KEY='starfuelClicker.v1',R=1.15;
+const U=[
+ {id:'drill',n:'Bigger drill',d:'+1 per tap',c:15,k:'c',v:1},
+ {id:'drone',n:'Mining drone',d:'+1 per second',c:50,k:'s',v:1},
+ {id:'pump',n:'Turbo pump',d:'+6 per tap',c:250,k:'c',v:6},
+ {id:'rig',n:'Space oil rig',d:'+8 per second',c:700,k:'s',v:8},
+ {id:'plasma',n:'Plasma extractor',d:'+45 per tap',c:4000,k:'c',v:45},
+ {id:'refinery',n:'Orbital refinery',d:'+60 per second',c:9000,k:'s',v:60},
+ {id:'hole',n:'Black hole drill',d:'+600 per tap',c:80000,k:'c',v:600},
+ {id:'siphon',n:'Quantum siphon',d:'+500 per second',c:120000,k:'s',v:500},
+ {id:'laser',n:'Laser bore',d:'+4,000 per tap',c:1.2e6,k:'c',v:4000},
+ {id:'forge',n:'Star forge',d:'+4,500 per second',c:2e6,k:'s',v:4500},
+ {id:'galaxy',n:'Galaxy pipeline',d:'+40,000 per second',c:3e7,k:'s',v:40000},
+ {id:'nova',n:'Supernova hammer',d:'+35,000 per tap',c:2e8,k:'c',v:35000},
+ {id:'tanker',n:'Tanker armada',d:'+400,000 per second',c:5e8,k:'s',v:4e5},
+ {id:'dyson',n:'Dyson oil sphere',d:'+4M per second',c:8e9,k:'s',v:4e6},
+ {id:'singular',n:'Singularity drill',d:'+3M per tap',c:5e10,k:'c',v:3e6},
+ {id:'multi',n:'Multiverse wells',d:'+40M per second',c:1.5e11,k:'s',v:4e7},
+ {id:'bigbang',n:'Big Bang drill',d:'+40M per tap',c:1.5e12,k:'c',v:4e7},
+ {id:'cosmic',n:'Cosmic string harvester',d:'+500M per second',c:3e12,k:'s',v:5e8},
+ {id:'eternity',n:'Eternity engine',d:'+6B per second',c:6e13,k:'s',v:6e9},
+ {id:'tapbot',n:'Tap bot',d:'Taps the ship 1× per second',c:100,k:'a',v:1,col:'#3ef0c8'},
+ {id:'cdrone',n:'Clicker drone',d:'Taps 5× per second',c:2500,k:'a',v:5,col:'#9b7bff'},
+ {id:'arm',n:'Robo-arm',d:'Taps 25× per second',c:6e4,k:'a',v:25,col:'#ff6b5b'},
+ {id:'hyper',n:'Hyper clicker',d:'Taps 150× per second',c:2e6,k:'a',v:150,col:'#ffd24a'},
+ {id:'qfinger',n:'Quantum finger',d:'Taps 1,000× per second',c:1e8,k:'a',v:1000,col:'#47e891'},
+ {id:'ihand',n:'Infinity hand',d:'Taps 8,000× per second',c:1e10,k:'a',v:8000,col:'#ff5fd2'}];
+const B=[
+ {id:'luck',n:'Lucky drill bits',d:'+3% critical tap chance',c:2000,g:8,max:5},
+ {id:'power',n:'Crit amplifier',d:'Critical taps hit 5× harder',c:15000,g:10,max:5},
+ {id:'bot',n:'Auto-tapper bot',d:'+1 automatic tap every second',c:5000,g:5,max:10},
+ {id:'coil',n:'Combo coils',d:'Raises the combo limit by 50%',c:50000,g:8,max:4},
+ {id:'magnet',n:'Asteroid magnet',d:'Golden asteroids appear more often',c:25000,g:6,max:5},
+ {id:'over',n:'Overclock chip',d:'Auto-clickers tap 25% faster',c:20000,g:7,max:8},
+ {id:'night',n:'Night shift crew',d:'Earn oil offline for 2 more hours',c:50000,g:6,max:5},
+ {id:'rushx',n:'Rush extender',d:'Oil Rush lasts 5 seconds longer',c:1e5,g:8,max:3},
+ {id:'lens',n:'Golden lens',d:'Golden asteroids give 50% more oil',c:2e5,g:10,max:4},
+ {id:'cheap',n:'Bulk discount',d:'All upgrades 3% cheaper',c:1e6,g:12,max:5},
+ {id:'glove',n:'Titanium gloves',d:'Your taps are 25% stronger',c:3000,g:4,max:10},
+ {id:'inject',n:'Fuel injector',d:'+10% oil per second from upgrades',c:1e4,g:4,max:10}];
+const SM=[
+ {id:'drill',n:'Moon pumpjack',d:'Pumps moon oil into your tanks',c:5000,g:1.35,max:100,col:'#ff8a3a',ic:'<path d="M3 22l5-12 5 12z" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M2 7l18-4 1.5 3L4 10z"/><path d="M20 3c3 1 3 5 0 6z"/><path d="M19 9v13" stroke="#fff" stroke-width="2"/>'},
+ {id:'tank',n:'Storage tanks',d:'Each level holds 1 more minute of oil',c:8000,g:1.7,max:30,col:'#3ab0ff',ic:'<ellipse cx="12" cy="5" rx="7" ry="2.6"/><path d="M5 5v13c0 1.5 3 2.6 7 2.6s7-1.1 7-2.6V5c0 1.5-3 2.6-7 2.6S5 6.5 5 5z"/><path d="M8 12h8" stroke="#1a0b3a" stroke-width="2"/>'},
+ {id:'ref',n:'Moon refinery',d:'+30% station output per level',c:4e4,g:1.8,max:25,col:'#ff5fd2',ic:'<path d="M2 22V12l6-4v4l6-4v4l6-4v14z"/><rect x="16" y="2" width="3" height="8"/><rect x="5" y="15" width="3" height="3" fill="#1a0b3a"/><rect x="11" y="15" width="3" height="3" fill="#1a0b3a"/>'},
+ {id:'solar',n:'Solar array',d:'+15% station output per level',c:25000,g:1.6,max:25,col:'#ffc23a',ic:'<path d="M3 15l4-9h14l-4 9z"/><path d="M8 6l-2 9M13 6l-2 9M18 6l-2 9M5 10.5h14" stroke="#1a0b3a" stroke-width="1.4"/><path d="M11 15v6M7 21h8" stroke="#fff" stroke-width="2"/>'},
+ {id:'pad',n:'Launch pad',d:'Rockets auto-collect a full tank, +10% oil per level',c:15e4,g:3,max:5,col:'#47e891',ic:'<path d="M12 1c3 2.5 3.5 7 2.7 11H9.3C8.5 8 9 3.5 12 1z"/><path d="M9.5 8L6 13l3.4-.5zM14.5 8L18 13l-3.4-.5z"/><path d="M3 20h18v3H3z"/><path d="M10.5 13.5h3L12 18z"/>'},
+ {id:'lab',n:'Research lab',d:'+5% to ALL oil you get, per level',c:5e5,g:2.2,max:20,col:'#9b7bff',ic:'<path d="M2 21a10 10 0 0 1 20 0z"/><path d="M12 11V3" stroke="#fff" stroke-width="2"/><circle cx="12" cy="3" r="2"/><path d="M9 16l2 2 4-4" stroke="#1a0b3a" stroke-width="2" fill="none"/>'}];
+const P=[
+ {n:'Earth',a:'#5fb4ff',b:'#123f6b',m:1,c:0,f:'earth',t:'Home sweet home'},
+ {n:'Moon',a:'#e4e4ee',b:'#5f5f72',m:2,c:1e4,f:'craters',t:'Dusty, quiet, oily'},
+ {n:'Mars',a:'#ff8a52',b:'#7f220c',m:4,c:1e5,f:'mars',t:'Red sands hide black gold'},
+ {n:'Jupiter',a:'#f6c995',b:'#8a4e2a',m:10,c:1e6,f:'jupiter',t:'A storm older than empires'},
+ {n:'Saturn',a:'#f7e0a3',b:'#9a7632',m:25,c:1e7,f:'ring',t:'Rings of frozen fuel'},
+ {n:'Uranus',a:'#a8f0f0',b:'#2f8a9a',m:60,c:1e8,f:'uranus',t:'Spins on its side'},
+ {n:'Neptune',a:'#6fb0ff',b:'#14289a',m:150,c:1e9,f:'neptune',t:'Supersonic oil winds'},
+ {n:'Pluto',a:'#f2dcc4',b:'#7a5a48',m:400,c:1e10,f:'pluto',t:'Small planet, big heart'},
+ {n:'Kepler-X',a:'#ff6fd8',b:'#3e0f80',m:1200,c:1e11,f:'kepler',t:'An alien world of glowing crude'},
+ {n:'Black Hole Core',a:'#ffb347',b:'#000000',m:5000,c:1e12,f:'hole',t:'Where all oil ends up'}];
+const RAR={C:['Common','#a9b4d0'],R:['Rare','#3ab0ff'],E:['Epic','#b06bff'],L:['Legendary','#ffb347'],M:['Mythic','#ff5fd2']};
+const K=[
+ {id:'classic',n:'Classic Cruiser',sh:'rocket',bo:'#f1f3ff',w:'#3a7bff',wi:'#7fe3ff',fl:'#ffb03a',b:0,c:0,r:'C'},
+ {id:'crimson',n:'Crimson Comet',sh:'rocket',bo:'#ff4d5e',w:'#7a1230',wi:'#ffd6a0',fl:'#ffcf3a',b:.05,c:2500,r:'C'},
+ {id:'emerald',n:'Emerald Jet',sh:'jet',bo:'#33d68a',w:'#0e6b4a',wi:'#c8fff0',fl:'#7affd8',b:.1,c:4e4,r:'R'},
+ {id:'frost',n:'Frost Shuttle',sh:'shuttle',bo:'#e6f7ff',w:'#3d8fc4',wi:'#14305a',fl:'#9be8ff',b:.15,c:3e5,r:'R'},
+ {id:'saucer',n:'Alien Saucer',sh:'saucer',bo:'#9b7bff',w:'#4b2fa8',wi:'#7dffb2',fl:'#7dffb2',b:.3,reb:1,r:'R'},
+ {id:'golden',n:'Golden Rocket',sh:'rocket',bo:'#ffd24a',w:'#a8760b',wi:'#fff4c2',fl:'#ff7a2a',b:.25,c:5e6,r:'E'},
+ {id:'neon',n:'Neon Racer',sh:'jet',bo:'#251650',w:'#ff3df2',wi:'#3ef0c8',fl:'#ff3df2',b:.4,c:8e7,r:'E'},
+ {id:'void',n:'Void Phantom',sh:'jet',bo:'#2a2448',w:'#00e5ff',wi:'#ff3df2',fl:'#00e5ff',b:.5,reb:3,r:'E'},
+ {id:'magma',n:'Magma Saucer',sh:'saucer',bo:'#4a1608',w:'#ff5a1f',wi:'#ffcf3a',fl:'#ff8a2a',b:.6,c:2e9,r:'L'},
+ {id:'royal',n:'Royal Shuttle',sh:'shuttle',bo:'#4b2fa8',w:'#ffd24a',wi:'#fff4c2',fl:'#ffd24a',b:.75,reb:5,r:'L'},
+ {id:'rainbow',n:'Cosmic Rainbow',sh:'rocket',bo:'url(#rb)',w:'#ffffff',wi:'#2a1b5c',fl:'#ff5fd2',b:1,reb:8,r:'M'},
+ {id:'galaxy',n:'Galaxy Mothership',sh:'saucer',bo:'url(#gx)',w:'#1a0b4a',wi:'#ffffff',fl:'#ff9bf0',b:1.5,reb:12,r:'M'}];
+const A=[
+ ['t1','Finger warm-up','Tap 100 times',s=>s.taps>=100],['t2','Tap master','Tap 1,000 times',s=>s.taps>=1e3],['t3','Drill sergeant','Tap 10,000 times',s=>s.taps>=1e4],['t4','Unstoppable','Tap 100,000 times',s=>s.taps>=1e5],
+ ['o1','First barrel','Mine 1K oil in total',s=>s.all>=1e3],['o2','Oil baron','Mine 1M oil in total',s=>s.all>=1e6],['o3','Petro-billionaire','Mine 1B oil in total',s=>s.all>=1e9],['o4','Galactic tycoon','Mine 1T oil in total',s=>s.all>=1e12],['o5','Universal monopoly','Mine 1Qa oil in total',s=>s.all>=1e15],
+ ['p1','Red planet','Reach Mars',s=>s.maxPl>=2],['p2','Ringmaster','Reach Saturn',s=>s.maxPl>=4],['p3','Exoplanet explorer','Reach Kepler-X',s=>s.maxPl>=8],['p4','Event horizon','Reach the Black Hole Core',s=>s.maxPl>=9],
+ ['r1','Born again','Rebirth once',s=>s.reb>=1],['r2','Phoenix','Rebirth 5 times',s=>s.reb>=5],['r3','Eternal pilot','Rebirth 10 times',s=>s.reb>=10],
+ ['a1','Gold rush','Catch a golden asteroid',s=>s.ast>=1],['a2','Asteroid hunter','Catch 25 golden asteroids',s=>s.ast>=25],['a3','Space prospector','Catch 100 golden asteroids',s=>s.ast>=100],
+ ['c1','Critical thinker','Land 50 critical taps',s=>s.crits>=50],['c2','Combo king','Reach a 50 combo',s=>s.best>=50],
+ ['k1','Collector','Own 4 skins',s=>s.own.length>=4],['k2','Full hangar','Own every skin',s=>s.own.length>=K.length],
+ ['h1','Hands-free','Buy your first auto-clicker',s=>U.some(u=>u.k==='a'&&s.up[u.id])],['h2','Robot army','Own 100 auto-clickers',s=>U.filter(u=>u.k==='a').reduce((a,u)=>a+(s.up[u.id]||0),0)>=100],['h3','Machine age','Auto-clickers tap 1M times',s=>s.auto>=1e6],
+ ['m1','Level up','Get any upgrade to level 25',s=>Object.values(s.up).some(n=>n>=25)],['m2','Fully boosted','Max out every booster',s=>B.every(b=>(s.bo[b.id]||0)>=b.max)],
+ ['s1','Moon base','Build your first station module',s=>Object.values(s.st.lv).some(n=>n>0)],['s2','Space city','Reach 50 total station levels',s=>Object.values(s.st.lv).reduce((a,n)=>a+n,0)>=50],['s3','Lunar tycoon','Collect 1B oil from the station',s=>s.st.col>=1e9]];
+const RK=[[0,'Cadet'],[1e4,'Pilot'],[1e6,'Captain'],[1e8,'Commander'],[1e10,'Commodore'],[1e12,'Admiral'],[1e14,'Star Lord'],[1e16,'Cosmic Legend']];
+
+const $=s=>document.querySelector(s);
+const def=()=>({oil:0,run:0,all:0,up:{},bo:{},pl:0,maxPl:0,stars:0,reb:0,skin:'classic',own:['classic'],ach:[],taps:0,crits:0,ast:0,best:0,auto:0,lv:1,xp:0,daily:{last:0,streak:0},seen:0,st:{lv:{},stored:0,col:0},time:0,sound:true,last:Date.now()});
+let S=def(),mode=1,combo=0,lastTap=0,rushT=0,astT=20,acc=0;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(def(),d)}catch(e){}
+S.maxPl=Math.max(S.maxPl,S.pl);
+const save=()=>{S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const UN=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(n){n=Math.floor(n);if(n<1e3)return String(n);const i=Math.min(Math.floor(Math.log10(n)/3),UN.length-1),v=n/1000**i;return v.toFixed(v<10?2:v<100?1:0)+UN[i]}
+const big=n=>n<1e6?Math.floor(n).toLocaleString('en-US'):fmt(n);
+const bl=id=>S.bo[id]||0;
+const skin=()=>K.find(k=>k.id===S.skin)||K[0];
+const mult=()=>P[S.pl].m*(1+S.stars*.1)*(1+skin().b)*(1+S.ach.length*.02)*(1+(S.lv-1)*.01)*(1+sl('lab')*.05)*(rushT>0?5:1);
+const sl=id=>S.st.lv[id]||0;
+const msm=n=>2**Math.floor(n/25);
+const sum=k=>U.filter(u=>u.k===k).reduce((a,u)=>{const n=S.up[u.id]||0;return a+u.v*n*msm(n)},0);
+const rank=()=>RK.filter(r=>S.all>=r[0]).pop()[1];
+const comboMax=()=>50*(1+bl('coil')*.5);
+const comboMult=()=>1+Math.min(combo,comboMax())*.02;
+const baseTap=()=>(1+sum('c'))*mult()*(1+bl('glove')*.25);
+const perClick=()=>baseTap()*comboMult();
+const critChance=()=>.02+bl('luck')*.03, critPow=()=>5+bl('power')*5;
+const critAvg=()=>1+critChance()*(critPow()-1);
+const speed=()=>1+bl('over')*.25;
+const autoTps=()=>(sum('a')+bl('bot'))*speed();
+const autoOil=()=>autoTps()*baseTap()*critAvg();
+const perSec=()=>sum('s')*mult()*(1+bl('inject')*.1)+autoOil();
+const stOn=()=>S.maxPl>=1;
+const stRate=()=>sl('drill')?20*sl('drill')*2**Math.floor(sl('drill')/10)*(1+sl('ref')*.3)*(1+sl('solar')*.15)*mult():0;
+const stCap=()=>stRate()*60*(1+sl('tank'));
+const smCost=m=>Math.ceil(m.c*m.g**sl(m.id));
+const gain=x=>{S.oil+=x;S.run+=x;S.all+=x};
+const disc=()=>1-bl('cheap')*.03;
+const cost=(u,n)=>Math.ceil(u.c*disc()*R**(S.up[u.id]||0)*(R**n-1)/(R-1));
+const maxN=u=>Math.max(0,Math.floor(Math.log(S.oil*(R-1)/(u.c*disc()*R**(S.up[u.id]||0))+1)/Math.log(R)));
+const sm=v=>v<100?v.toFixed(1).replace('.0',''):fmt(v);
+const qty=u=>mode==='max'?Math.max(1,maxN(u)):mode;
+const bcost=b=>Math.ceil(b.c*b.g**bl(b.id));
+const starGain=()=>Math.floor(Math.sqrt(S.run/1e5));
+
+/* sound */
+let ac;
+function sfx(type,x=0){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ const seq={tap:[[320+x*6,.05]],crit:[[660,.06],[990,.09]],buy:[[520,.05],[780,.07]],gold:[[880,.07],[1100,.07],[1320,.12]],ach:[[523,.08],[659,.08],[784,.08],[1046,.16]],fly:[[200,.15],[400,.2]]}[type];
+ let t=ac.currentTime;for(const[f,d]of seq){const o=ac.createOscillator(),g=ac.createGain();o.type=type==='tap'?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8}}catch(e){}}
+
+const GD=`<defs><linearGradient id="shd" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff" stop-opacity=".05"/><stop offset=".65" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient><linearGradient id="shdv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient><linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5f6d"/><stop offset=".25" stop-color="#ffc371"/><stop offset=".5" stop-color="#47e891"/><stop offset=".75" stop-color="#3ab0ff"/><stop offset="1" stop-color="#b06bff"/></linearGradient><radialGradient id="gx" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#ff9bf0"/><stop offset=".45" stop-color="#6b3bff"/><stop offset="1" stop-color="#0b0a3a"/></radialGradient></defs>`;
+function shipSVG(k){
+ const o=`<svg viewBox="0 0 200 200">${GD}`;
+ if(k.sh==='saucer')return o+`<path class="fl" d="M72 122L40 198H160L128 122Z" fill="${k.fl}" opacity=".2"/><ellipse cx="100" cy="124" rx="54" ry="14" fill="${k.w}"/><ellipse cx="100" cy="128" rx="24" ry="6" fill="${k.fl}" opacity=".8"/><ellipse cx="100" cy="108" rx="86" ry="23" fill="${k.bo}"/><ellipse cx="100" cy="108" rx="86" ry="23" fill="url(#shdv)"/><path d="M14 108Q100 140 186 108" stroke="#000" stroke-opacity=".3" stroke-width="3" fill="none"/><ellipse cx="100" cy="99" rx="72" ry="8" fill="#fff" opacity=".16"/><path d="M100 58V44" stroke="${k.w}" stroke-width="3"/><circle class="blink" cx="100" cy="42" r="4" fill="${k.fl}"/><path d="M64 102A36 42 0 0 1 136 102Z" fill="${k.wi}" opacity=".92"/><path d="M64 102H136" stroke="${k.w}" stroke-width="4"/><path d="M78 86A22 24 0 0 1 96 70" stroke="#fff" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/>${[30,52,76,100,124,148,170].map((x,i)=>`<circle class="${i%2?'blink':''}" cx="${x}" cy="${116-Math.abs(x-100)*.08}" r="4.5" fill="${k.fl}"/>`).join('')}</svg>`;
+ if(k.sh==='jet')return o+`<path class="fl" d="M84 142Q90 192 96 142Z" fill="${k.fl}"/><path class="fl" d="M104 142Q110 192 116 142Z" fill="${k.fl}"/><path d="M100 62L184 136Q188 144 178 144L104 128H96L22 144Q12 144 16 136Z" fill="${k.w}"/><path d="M138 100L176 134M62 100L24 134" stroke="${k.bo}" stroke-width="3" opacity=".7"/><path d="M90 116L74 152L92 146ZM110 116L126 152L108 146Z" fill="${k.w}"/><path d="M100 10L122 146H78Z" fill="${k.bo}"/><path d="M100 10L122 146H78Z" fill="url(#shd)"/><path d="M100 10V146H122Z" fill="#000" opacity=".22"/><path d="M84 120H116M86 132H114" stroke="#000" stroke-opacity=".2" stroke-width="2"/><rect x="90" y="102" width="20" height="6" rx="3" fill="#000" opacity=".3"/><ellipse cx="100" cy="64" rx="9" ry="22" fill="${k.wi}" stroke="${k.w}" stroke-width="2"/><path d="M97 50v18" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/><circle class="blink" cx="24" cy="140" r="3" fill="#ff4d5e"/><circle class="blink" cx="176" cy="140" r="3" fill="#47e891"/></svg>`;
+ if(k.sh==='shuttle')return o+`${[84,100,116].map(x=>`<path class="fl" d="M${x-7} 152Q${x} 196 ${x+7} 152Z" fill="${k.fl}"/>`).join('')}<path d="M100 16Q122 30 124 80L172 148Q176 156 166 156H34Q24 156 28 148L76 80Q78 30 100 16Z" fill="${k.bo}"/><path d="M100 16Q122 30 124 80L172 148Q176 156 166 156H34Q24 156 28 148L76 80Q78 30 100 16Z" fill="url(#shd)"/><path d="M76 80L28 148Q24 156 34 156H46L80 94ZM124 80L172 148Q176 156 166 156H154L120 94Z" fill="${k.w}"/><path d="M100 16Q122 30 124 80L172 148Q176 156 166 156H100Z" fill="#000" opacity=".15"/><path d="M100 16Q111 21 115 38H85Q89 21 100 16Z" fill="${k.w}"/><path d="M88 72V142M112 72V142M88 106H112" stroke="#000" stroke-opacity=".22" stroke-width="2"/><rect x="88" y="44" width="10" height="8" rx="2" fill="${k.wi}"/><rect x="102" y="44" width="10" height="8" rx="2" fill="${k.wi}"/><rect x="74" y="150" width="52" height="8" rx="2" fill="#3a3550"/><path d="M84 30Q80 50 82 66" stroke="#fff" stroke-width="3" opacity=".4" fill="none" stroke-linecap="round"/></svg>`;
+ return o+`<path class="fl" d="M78 152Q100 214 122 152Z" fill="${k.fl}"/><path class="fl" d="M88 152Q100 192 112 152Z" fill="#fff" opacity=".75"/><path d="M72 100L32 160Q30 168 40 166L78 152Z" fill="${k.w}"/><path d="M128 100L168 160Q170 168 160 166L122 152Z" fill="${k.w}"/><path d="M80 152H120L126 164H74Z" fill="#3a3550"/><path d="M100 12C136 46 140 112 130 154H70C60 112 64 46 100 12Z" fill="${k.bo}"/><path d="M100 12C136 46 140 112 130 154H70C60 112 64 46 100 12Z" fill="url(#shd)"/><path d="M100 12C122 40 128 96 122 154H130C140 112 136 46 100 12Z" fill="#000" opacity=".22"/><path d="M100 12C110 22 116 32 119 42Q100 36 81 42C84 32 90 22 100 12Z" fill="${k.w}"/><path d="M70 118H130M72 134H128" stroke="#000" stroke-opacity=".16" stroke-width="2"/>${[[78,126],[122,126],[80,142],[120,142]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#000" opacity=".3"/>`).join('')}<path d="M97 122H103V160H97Z" fill="${k.w}"/><path d="M85 52C79 72 77 100 78 128" stroke="#fff" stroke-width="4" opacity=".35" fill="none" stroke-linecap="round"/><circle cx="100" cy="82" r="18" fill="${k.w}"/><circle cx="100" cy="82" r="12.5" fill="${k.wi}"/><path d="M93 77A8 8 0 0 1 99 73" stroke="#fff" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"/></svg>`;
+}
+const dotBg=p=>p.f==='hole'?'radial-gradient(circle,#000 38%,#ffb347 42%,#ff5a1f 55%,#3a1208 70%)':`radial-gradient(circle at 35% 30%,${p.a},${p.b})`;
+
+function renderScene(){
+ const p=P[S.pl],C=`cx="200" cy="350" r="305"`,gas=['jupiter','ring','uranus','neptune','kepler'].includes(p.f);
+ $('#pname').textContent='Orbiting '+p.n;$('#pmult').textContent='×'+p.m.toLocaleString('en-US');
+ let f='',extra='';
+ const craters=(col,list)=>list.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" opacity=".45"/><path d="M${x-r*.7} ${y-r*.3}A${r} ${r} 0 0 1 ${x+r*.6} ${y-r*.6}" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>`).join('');
+ const bands=(cols,ys)=>ys.map((y,i)=>`<path d="M0 ${y}Q100 ${y-6} 200 ${y}T400 ${y}" stroke="${cols[i%cols.length]}" stroke-width="${i%2?6:11}" fill="none" opacity=".45"/>`).join('');
+ switch(p.f){
+  case'earth':f=`<path d="M40 80Q70 60 110 72T170 96Q150 120 110 112T40 80Z" fill="#2f9a55"/><path d="M250 70Q290 55 330 74T360 110Q320 122 290 104T250 70Z" fill="#3aa860"/><path d="M180 130Q220 120 250 136L240 160H190Z" fill="#c9a86a" opacity=".8"/><ellipse cx="120" cy="64" rx="70" ry="7" fill="#fff" opacity=".55"/><ellipse cx="290" cy="96" rx="90" ry="8" fill="#fff" opacity=".45"/><ellipse cx="210" cy="118" rx="50" ry="6" fill="#fff" opacity=".4"/>`;break;
+  case'craters':f=craters('#4a4a5c',[[110,80,14],[230,70,9],[300,110,18],[170,130,11],[60,130,8],[350,75,7]]);if(sl('drill'))extra=`<g fill="#d8d8e8"><path d="M178 47a7 7 0 0 1 14 0z" fill="#b9a8ff"/><rect x="200" y="36" width="3" height="10"/><rect x="208" y="40" width="6" height="6" rx="2" fill="#7fc8ff"/><path d="M168 46h8l-4-8z"/></g><circle class="blink" cx="201.5" cy="35" r="1.6" fill="#ff4d5e"/>`;break;
+  case'mars':f=`<path d="M60 60Q200 40 340 60L330 66Q200 52 70 66Z" fill="#fff" opacity=".7"/>`+bands(['#b0401c','#ffb38a'],[90,120])+craters('#6a1e0c',[[130,100,10],[270,84,13],[320,130,8]]);break;
+  case'jupiter':f=bands(['#b8754a','#fff1dc','#8a4e2a'],[58,72,88,104,120,138])+`<ellipse cx="270" cy="96" rx="34" ry="14" fill="#d2523a"/><ellipse cx="270" cy="96" rx="22" ry="8" fill="#e8755a"/>`;break;
+  case'ring':f=bands(['#c9a35a','#fff3cf'],[64,82,100,122]);extra=`<ellipse cx="200" cy="92" rx="300" ry="26" fill="none" stroke="${p.a}" stroke-width="10" opacity=".8"/><ellipse cx="200" cy="92" rx="322" ry="31" fill="none" stroke="${p.b}" stroke-width="5" opacity=".7"/><ellipse cx="200" cy="92" rx="340" ry="34" fill="none" stroke="${p.a}" stroke-width="2" opacity=".5"/>`;break;
+  case'uranus':f=bands(['#7fdede','#c9ffff'],[70,100,130]);extra=`<ellipse cx="200" cy="120" rx="40" ry="160" fill="none" stroke="#c9ffff" stroke-width="3" opacity=".5" transform="rotate(-12 200 120)"/>`;break;
+  case'neptune':f=bands(['#3a6cff','#8fc4ff'],[66,92,118,140])+`<ellipse cx="140" cy="100" rx="26" ry="11" fill="#0b1660"/><path d="M118 92Q140 84 164 92" stroke="#fff" stroke-width="2" opacity=".6" fill="none"/>`;break;
+  case'pluto':f=`<path d="M200 140C170 110 150 90 170 72C186 60 198 72 200 82C202 72 214 60 230 72C250 90 230 110 200 140Z" fill="#fff3e6"/>`+craters('#5a4034',[[90,96,10],[320,90,12],[300,130,7]]);break;
+  case'kepler':f=`<path d="M40 90L90 100L120 84L170 104M230 80L270 96L320 86L360 110M140 130L200 118L250 136" stroke="#ffe0ff" stroke-width="3" fill="none" opacity=".85"/>`+bands(['#c23cc0'],[70,124]);extra=`<ellipse cx="200" cy="96" rx="310" ry="24" fill="none" stroke="#ff9bf0" stroke-width="6" opacity=".7"/>`;break;
+ }
+ const body=p.f==='hole'
+  ?`<ellipse cx="200" cy="170" rx="360" ry="90" fill="none" stroke="#ff5a1f" stroke-width="26" opacity=".55"/><ellipse cx="200" cy="170" rx="330" ry="80" fill="none" stroke="#ffd24a" stroke-width="10" opacity=".9"/><circle ${C} fill="#000"/><circle cx="200" cy="350" r="308" fill="none" stroke="#ffb347" stroke-width="4"/>`
+  :`<circle cx="200" cy="350" r="324" fill="${p.a}" opacity=".16"/><circle ${C} fill="url(#pg)"/><g clip-path="url(#pc)">${f}<circle ${C} filter="url(#tx)" opacity=".5" style="mix-blend-mode:overlay"/><ellipse cx="125" cy="58" rx="120" ry="16" fill="#fff" opacity=".14"/><circle ${C} fill="url(#sh)"/></g><circle ${C} fill="none" stroke="${p.a}" stroke-width="3" opacity=".7"/>`;
+ $('#planet').innerHTML=`<svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="pg" cx=".35" cy=".1" r=".9"><stop offset="0" stop-color="${p.a}"/><stop offset="1" stop-color="${p.b}"/></radialGradient><radialGradient id="sh" cx=".3" cy=".05" r="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient><clipPath id="pc"><circle ${C}/></clipPath><filter id="tx" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox"><feFlood flood-color="#000"/><feComposite in2="SourceGraphic" operator="in" result="m"/><feTurbulence type="fractalNoise" baseFrequency="${gas?'.003 .07':'.035'}" numOctaves="4" seed="${S.pl*7+3}"/><feColorMatrix type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>${body}${extra}</svg>`;
+ $('#scene').style.setProperty('--glow',p.a);
+ const nx=P[S.pl+1];$('#next').innerHTML=nx?`<span>Next: ${nx.n}<br><b>${fmt(nx.c)} oil</b></span><i style="background:${dotBg(nx)}"></i>`:'<span>You reached<br>the end of space</span>';
+}
+const renderShip=()=>{$('#shipart').innerHTML=shipSVG(skin())};
+const medal=g=>`<svg viewBox="0 0 34 34"><path d="M10 2H16L19 12H13ZM24 2H18L15 12H21Z" fill="${g?'#ff6b5b':'#3a3058'}"/><circle cx="17" cy="21" r="11" fill="${g?'#ffd24a':'#3a3058'}"/><circle cx="17" cy="21" r="7.5" fill="none" stroke="${g?'#a8760b':'#2c2150'}" stroke-width="2"/><path d="M17 16L18.6 19.4L22.3 19.8L19.6 22.3L20.3 26L17 24.2L13.7 26L14.4 22.3L11.7 19.8L15.4 19.4Z" fill="${g?'#fff4c2':'#2c2150'}"/></svg>`;
+
+const IC={c:'<path d="M8 2h8v5H8z"/><path d="M7 8h10l-2 5H9z"/><path d="M10 14h4l-2 8z"/>',s:'<path d="M6 22L11 4h2l5 18h-2.6L12 9l-3.4 13z"/><path d="M3 21h18v2H3z"/><circle cx="12" cy="5" r="2.4"/>',a:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M11 3h2v5h-2z"/><circle cx="12" cy="3" r="2"/><circle cx="9.2" cy="13" r="2" fill="#1a0b3a"/><circle cx="14.8" cy="13" r="2" fill="#1a0b3a"/><rect x="2" y="11" width="2.4" height="5" rx="1.2"/><rect x="19.6" y="11" width="2.4" height="5" rx="1.2"/>',b:'<path d="M14 1L4 14h7l-2 9 11-14h-7z"/>'};
+const TC={c:'#ff8a3a',s:'#2fc8a8',b:'#ffb820'};
+const tile=(k,col,badge)=>`<span class="tile" style="background:linear-gradient(color-mix(in srgb,${col} 65%,#fff),${col} 45%,color-mix(in srgb,${col} 62%,#000))"><svg viewBox="0 0 24 24" fill="#fff">${IC[k]}</svg><b class="own">${badge}</b></span>`;
+let starsSt='';for(let i=0;i<40;i++){const x=(i*97)%400,y=(i*53)%120;starsSt+=`<circle cx="${x}" cy="${y}" r="${i%5?.7:1.3}" fill="#fff" opacity="${.4+(i%3)*.2}"/>`}
+const lvTag=(x,y,l)=>l?`<g transform="translate(${x},${y})"><rect x="-15" y="-8" width="30" height="15" rx="7" fill="#120a2e" stroke="#fff" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="10" fill="#fff" font-family="Lilita One,Nunito,sans-serif">Lv ${l}</text></g>`:'';
+const ghost=(x,y,w,h,lbl)=>`<g opacity=".55"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="none" stroke="#c9b6ff" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" font-size="11" fill="#c9b6ff" font-family="Lilita One,Nunito,sans-serif">${lbl}</text></g>`;
+function renderStation(){
+ const G=170,d=sl('drill'),tk=sl('tank'),rf=sl('ref'),so=sl('solar'),pd=sl('pad'),lb=sl('lab');let b='';
+ // pipes
+ if(d)b+=`<path d="M48 ${G-4}H${rf?190:140}" stroke="#8a8aa0" stroke-width="3"/><path d="M48 ${G-4}H${rf?190:140}" stroke="#1a0b3a" stroke-width="1.2" stroke-dasharray="3 5" class="flow"/>`;
+ // pumpjacks
+ if(d){const jacks=d>=10?2:1;for(let j=0;j<jacks;j++){const x=30+j*28,c=d>=25?'#ffd24a':'#ff8a3a';b+=`<g transform="translate(${x},${G})"><rect x="-16" y="-4" width="32" height="4" fill="#5a5a70"/><path d="M-11 -2L0 -30L11 -2" stroke="#c8c8d8" stroke-width="2.6" fill="none"/><g class="nod" style="animation-delay:${j*-.6}s"><rect x="-22" y="-34" width="44" height="6" rx="3" fill="${c}"/><path d="M22 -36q9 5 0 14z" fill="#e8e8f4"/><rect x="-24" y="-30" width="8" height="10" rx="2" fill="#5a5a70"/></g><path d="M22 -22V-4" stroke="#9a9ab0" stroke-width="1.6"/><circle class="blink" cx="0" cy="-31" r="2" fill="#ff4d5e"/></g>`}b+=lvTag(42,G+14,d)}else b+=ghost(14,G-40,52,38,'Pumpjack');
+ // tanks
+ if(tk||d){const n=Math.min(1+Math.floor(tk/5),4);for(let i=0;i<n;i++){const x=97+i*15;b+=`<g transform="translate(${x},${G})"><rect x="-7" y="-38" width="14" height="38" fill="url(#tkg)"/><rect x="-3" y="-34" width="6" height="30" rx="2" fill="#0b0620"/><rect class="tf" x="-3" y="-34" width="6" height="30" rx="2" fill="url(#oilg)"/><ellipse cx="0" cy="-38" rx="7" ry="2.6" fill="#e8f4ff"/></g>`}b+=lvTag(97+(n-1)*7.5,G+14,tk)}else b+=ghost(86,G-40,50,38,'Tanks');
+ // refinery
+ if(rf){const ch=Math.min(1+Math.floor(rf/8),3),win=Math.min(2+Math.floor(rf/3),8);b+=`<g transform="translate(150,${G})"><path d="M0 0V-26L12 -34V-26L24 -34V-26L36 -34V-26L48 -34V0Z" fill="#6a5aa0"/><path d="M0 -26L12 -34V-26L24 -34V-26L36 -34V-26L48 -34" stroke="#b9a8ff" stroke-width="1.5" fill="none"/>${Array.from({length:ch},(_,i)=>`<rect x="${34-i*12}" y="-52" width="6" height="22" fill="#8a7ac0"/><rect x="${34-i*12}" y="-52" width="6" height="3" fill="#ff5fd2"/><circle class="smoke" style="animation-delay:${i*.7}s" cx="${37-i*12}" cy="-56" r="4" fill="#c9c0e8"/>`).join('')}${Array.from({length:win},(_,i)=>`<rect x="${4+(i%4)*11}" y="${i<4?-18:-9}" width="6" height="5" rx="1" fill="#ffd24a" opacity=".9"/>`).join('')}</g>`+lvTag(174,G+14,rf)}else b+=ghost(148,G-40,52,38,'Refinery');
+ // launch pad
+ if(pd)b+=`<g transform="translate(232,${G})"><rect x="-20" y="-5" width="40" height="5" fill="#7a7a90"/><path d="M-14 -5V-48M-14 -40H-6M-14 -28H-6" stroke="#c8c8d8" stroke-width="2"/><g id="strocket"><path d="M0 -50C7 -42 8 -24 5 -8H-5C-8 -24 -7 -42 0 -50Z" fill="#f1f3ff"/><path d="M0 -50C4 -44 5 -30 3 -8H5C8 -24 7 -42 0 -50Z" fill="#000" opacity=".2"/><path d="M-5 -18L-11 -6L-5 -8ZM5 -18L11 -6L5 -8Z" fill="#47e891"/><circle cx="0" cy="-34" r="3" fill="#7fe3ff"/><path class="fl" d="M-4 -8Q0 4 4 -8Z" fill="#ffb03a" opacity="0"/></g></g>`+lvTag(232,G+14,pd);else b+=ghost(212,G-40,40,38,'Pad');
+ // solar
+ if(so){const n=Math.min(so,6);for(let i=0;i<n;i++){const x=268+(i%3)*22,y=G-(i<3?4:22);b+=`<g transform="translate(${x},${y})"><path d="M0 0V-6" stroke="#c8c8d8" stroke-width="2"/><path d="M-10 -6L-6 -16H12L8 -6Z" fill="#2a4aa8" stroke="#8fc4ff" stroke-width="1"/><path d="M-4 -6L-1 -16M2 -6L5 -16M-8 -11H10" stroke="#8fc4ff" stroke-width=".7"/></g>`}b+=lvTag(290,G+14,so)}else b+=ghost(262,G-40,56,38,'Solar');
+ // lab
+ if(lb)b+=`<g transform="translate(362,${G})"><path d="M-24 0A24 24 0 0 1 24 0Z" fill="url(#domeg)"/><path d="M-16 -6A18 18 0 0 1 -4 -18" stroke="#fff" stroke-width="2" opacity=".6" fill="none"/><path d="M0 -24V-38" stroke="#c8c8d8" stroke-width="2"/><circle class="blink" cx="0" cy="-39" r="2.5" fill="#3ef0c8"/><rect x="-6" y="-9" width="12" height="9" rx="2" fill="#2a1766"/></g>`+lvTag(362,G+14,lb);else b+=ghost(336,G-40,52,38,'Lab');
+ const lock=stOn()?'':`<rect width="400" height="230" fill="#0a0520" opacity=".7"/><text x="200" y="112" text-anchor="middle" font-size="20" fill="#fff" font-family="Lilita One,Nunito,sans-serif">Reach the Moon to build</text><text x="200" y="136" text-anchor="middle" font-size="14" fill="#c9b6ff" font-family="Nunito,sans-serif" font-weight="800">your oil station</text>`;
+ $('#stview').innerHTML=`<svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05031a"/><stop offset="1" stop-color="#22134a"/></linearGradient><linearGradient id="mgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4b4c8"/><stop offset="1" stop-color="#5a5a70"/></linearGradient><linearGradient id="tkg" x1="0" x2="1"><stop offset="0" stop-color="#f4f8ff"/><stop offset=".5" stop-color="#b8c8e0"/><stop offset="1" stop-color="#6a7a98"/></linearGradient><linearGradient id="oilg" x1="0" x2="1"><stop offset="0" stop-color="#3ef0c8"/><stop offset="1" stop-color="#9b7bff"/></linearGradient><radialGradient id="domeg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e0d8ff"/><stop offset="1" stop-color="#6a4ad8"/></radialGradient><radialGradient id="eg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#1a4a9a"/></radialGradient></defs><rect width="400" height="230" fill="url(#msky)"/>${starsSt}<circle cx="340" cy="44" r="24" fill="url(#eg)"/><path d="M324 38q8-8 18-2t10 10q-10 2-14 8t-14-6z" fill="#3aa860"/><circle cx="340" cy="44" r="26" fill="none" stroke="#8fd0ff" stroke-width="2" opacity=".4"/><path d="M0 ${G-6}Q60 ${G-14} 120 ${G-6}T240 ${G-8}T400 ${G-6}V230H0Z" fill="url(#mgr)"/><ellipse cx="60" cy="205" rx="26" ry="6" fill="#4a4a5e"/><ellipse cx="250" cy="215" rx="34" ry="7" fill="#4a4a5e"/><ellipse cx="330" cy="195" rx="14" ry="4" fill="#4a4a5e"/>${b}<g class="rover"><rect x="-12" y="-9" width="24" height="7" rx="2" fill="#e8e8f4"/><rect x="-4" y="-15" width="10" height="6" rx="1" fill="#7fc8ff"/><circle cx="-8" cy="-1" r="3.5" fill="#3a3550"/><circle cx="8" cy="-1" r="3.5" fill="#3a3550"/><path d="M-10 -9V-17" stroke="#c8c8d8" stroke-width="1.2"/><circle class="blink" cx="-10" cy="-18" r="1.4" fill="#47e891"/></g>${lock}</svg>`;
+}
+function launch(){const r=$('#strocket');if(!r)return;r.classList.remove('launch');void r.getBBox();r.classList.add('launch');setTimeout(()=>r.classList.remove('launch'),1500)}
+function stCollect(auto){const v=S.st.stored*(1+sl('pad')*.1);if(v<1)return;gain(v);S.st.col+=v;S.st.stored=0;launch();addXP(auto?2:5);
+ if(auto)toast(`Moon rocket delivered ${fmt(v)} oil`);else{const r=$('#stcol').getBoundingClientRect();flyMany(r.left+r.width/2,r.top,10);sfx('gold')}update()}
+function build(){
+ const uItem=u=>`<div class="item" id="u-${u.id}">${tile(u.k,u.col||TC[u.k],0)}<div><h4>${u.n}</h4><p>${u.d}</p><p class="ms"></p><div class="prog"><i></i></div></div><button class="buy" data-u="${u.id}"></button></div>`;
+ $('#ulist').innerHTML=U.filter(u=>u.k!=='a').map(uItem).join('');
+ $('#aclist').innerHTML=U.filter(u=>u.k==='a').map(uItem).join('');
+ $('#blist').innerHTML=B.map(b=>`<div class="item" id="b-${b.id}">${tile('b',TC.b,'')}<div><h4>${b.n}</h4><p>${b.d}</p><div class="prog"><i></i></div></div><button class="buy" data-b="${b.id}"></button></div>`).join('');
+ $('#plist').innerHTML=P.map((p,i)=>`<div class="item pl" id="p-${i}"><span class="dot" style="background:${dotBg(p)}"></span><div><h4>${p.n}</h4><p><span class="mx">×${p.m.toLocaleString('en-US')}</span> oil · ${p.t}</p></div><button class="buy" data-p="${i}"></button></div>`).join('');
+ $('#klist').innerHTML=K.map(k=>`<div class="skin" id="k-${k.id}" style="--rc:${RAR[k.r][1]}"><span class="rar">${RAR[k.r][0]}</span><div class="mini">${shipSVG(k)}</div><h4>${k.n}</h4><p>${k.b?'+'+Math.round(k.b*100)+'% oil':'No bonus'}</p><button class="buy" data-k="${k.id}"></button></div>`).join('');
+ $('#stlist').innerHTML=SM.map(m=>`<div class="item" id="m-${m.id}"><span class="tile" style="background:linear-gradient(color-mix(in srgb,${m.col} 65%,#fff),${m.col} 45%,color-mix(in srgb,${m.col} 62%,#000))"><svg viewBox="0 0 24 24" fill="#fff">${m.ic}</svg><b class="own">0</b></span><div><h4>${m.n}</h4><p>${m.d}</p><div class="prog"><i></i></div></div><button class="buy" data-m="${m.id}"></button></div>`).join('');
+ renderStation();
+ buildTro();
+}
+function buildTro(){$('#alist').innerHTML=A.map(([id,n,d])=>{const g=S.ach.includes(id);return `<div class="tro ${g?'got':''}">${medal(g)}<div><h4>${n}</h4><p>${d}</p></div></div>`}).join('');
+ $('#trsum').textContent=`${S.ach.length} of ${A.length} trophies earned. Each one gives +2% oil forever (now +${S.ach.length*2}%).`}
+const setB=(b,t,dis,ok)=>{if(b.textContent!==t)b.textContent=t;b.disabled=dis;b.classList.toggle('ok',!!ok)};
+const txt=(sel,t)=>{const e=$(sel);if(e.textContent!==t)e.textContent=t};
+const dur=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m ${s%60}s`};
+
+function update(){
+ txt('#oil',big(S.oil));txt('#pc',fmt(perClick()));
+ const ps=perSec();txt('#ps',ps<100?ps.toFixed(1).replace('.0',''):fmt(ps));txt('#psmall','+'+sm(ps)+'/s');
+ txt('#st',String(S.stars));const tm=mult();txt('#tm','×'+(tm<1000?tm.toFixed(tm<10?2:1):fmt(tm)));
+ txt('#rk',rank());txt('#aps',sm(autoTps()));txt('#apv',sm(autoOil()));
+ for(const u of U){const el=$('#u-'+u.id),n=qty(u),c=cost(u,n),lv=S.up[u.id]||0;el.querySelector('.own').textContent=lv;
+  const mt=lv>=25?`Milestone ×${msm(lv)} · next ×2 at level ${(Math.floor(lv/25)+1)*25}`:'Output doubles at level 25',me=el.querySelector('.ms');if(me.textContent!==mt)me.textContent=mt;el.querySelector('.prog i').style.width=(lv%25)/25*100+'%';
+  setB(el.querySelector('button'),(mode==='max'?'Max ×'+n+' · ':n>1?'×'+n+' · ':'')+fmt(c),S.oil<c)}
+ for(const b of B){const el=$('#b-'+b.id),l=bl(b.id),c=bcost(b);el.querySelector('.own').textContent=l+'/'+b.max;el.querySelector('.prog i').style.width=l/b.max*100+'%';
+  if(l>=b.max)setB(el.querySelector('button'),'Maxed',true,true);else setB(el.querySelector('button'),fmt(c),S.oil<c)}
+ P.forEach((p,i)=>{const b=$('#p-'+i+' button');
+  if(i===S.pl)setB(b,'You are here',true,true);else if(i<S.pl)setB(b,'Visited',true);
+  else if(i===S.pl+1)setB(b,'Fly · '+fmt(p.c),S.oil<p.c);else setB(b,'Locked',true)});
+ for(const k of K){const card=$('#k-'+k.id),b=card.querySelector('button'),own=S.own.includes(k.id);card.classList.toggle('eq',S.skin===k.id);
+  if(own)setB(b,S.skin===k.id?'Equipped':'Equip',S.skin===k.id,S.skin===k.id);
+  else if(k.reb)setB(b,S.reb>=k.reb?'Unlock':`Needs ${k.reb} rebirth${k.reb>1?'s':''}`,S.reb<k.reb);
+  else setB(b,'Buy · '+fmt(k.c),S.oil<k.c)}
+ const g=starGain();txt('#rg',String(g));txt('#r1',String(S.stars));txt('#r2','+'+S.stars*10+'%');txt('#r3',fmt(S.run));txt('#r4',String(S.reb));
+ const rb=$('#rbtn'),can=S.pl>=2&&g>=1;if(!rb.dataset.c)setB(rb,can?`Rebirth for ${g} star${g>1?'s':''}`:'Rebirth locked',!can);
+ txt('#rnote',S.pl<2?'Reach Mars to unlock rebirth.':g<1?`Mine ${fmt(1e5-S.run)} more oil this run for your first star.`:`Next star at ${fmt((g+1)**2*1e5)} oil this run.`);
+ const cm=comboMult();$('#cbar').style.width=Math.min(combo/comboMax(),1)*100+'%';txt('#ctext',`Combo ${Math.floor(combo)} · ×${cm.toFixed(2)}`);
+ const ru=$('#rush');ru.hidden=rushT<=0;if(rushT>0)txt('#rusht',String(Math.ceil(rushT)));
+ const r=stRate(),cap=stCap(),fr=cap?Math.min(S.st.stored/cap,1):0;
+ $('#stview').style.setProperty('--f',fr);$('#stfill').style.width=fr*100+'%';
+ txt('#sttxt',cap?`${fmt(S.st.stored)} / ${fmt(cap)}`:'Tank empty');
+ setB($('#stcol'),fr>=1?`Collect ${fmt(S.st.stored*(1+sl('pad')*.1))} · FULL`:`Collect ${fmt(S.st.stored*(1+sl('pad')*.1))}`,S.st.stored<1,fr>=1);
+ txt('#stinfo',!stOn()?'Fly to the Moon to unlock your station.':r?`Pumping ${sm(r)} oil/s · tanks hold ${1+sl('tank')} min${sl('pad')?' · rockets auto-collect':''}`:'Build a pumpjack to start pumping moon oil.');
+ for(const m of SM){const el=$('#m-'+m.id),l=sl(m.id),c=smCost(m),b=el.querySelector('button');el.querySelector('.own').textContent=l;el.querySelector('.prog i').style.width=l/m.max*100+'%';
+  if(!stOn())setB(b,'Locked',true);else if(l>=m.max)setB(b,'Maxed',true,true);else if(m.id!=='drill'&&!sl('drill'))setB(b,'Needs pumpjack',true);else setB(b,(l?'Upgrade · ':'Build · ')+fmt(c),S.oil<c)}
+ badges();xpUI();
+}
+function updStats(){$('#stats').innerHTML=[['Total taps',big(S.taps)],['Critical taps',big(S.crits)],['Best combo',String(Math.floor(S.best))],['Asteroids caught',String(S.ast)],['Oil all time',fmt(S.all)],['Farthest planet',P[S.maxPl].n],['Skins owned',S.own.length+' / '+K.length],['Time played',dur(S.time)],['Auto taps',big(S.auto)],['Rank',rank()]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}
+function checkAch(){let n=0;for(const[id,name,,t]of A)if(!S.ach.includes(id)&&t(S)){S.ach.push(id);n++;toast(`Trophy: ${name}! +2% oil`,1);sfx('ach')}if(n){buildTro();save()}}
+
+const xpNeed=l=>Math.floor(40*l**1.5);
+function xpUI(){txt('#lvn',String(S.lv));const n=xpNeed(S.lv);$('#xpb').style.width=Math.min(S.xp/n,1)*100+'%';txt('#xpt',`${fmt(S.xp)} / ${fmt(n)} XP`)}
+function addXP(x){S.xp+=x;while(S.xp>=xpNeed(S.lv)){S.xp-=xpNeed(S.lv);S.lv++;const lv=S.lv,v=Math.max(perSec()*90,perClick()*40,250)*(1+lv*.05);
+ modal({t:'Level up!',s:`You reached level ${lv}. Every level gives +1% oil forever.`,r:v,btn:'Collect',go:()=>gain(v)});sfx('ach')}}
+const badgeSet=(id,v)=>txt('#bd-'+id,v?String(v):'');
+function badges(){
+ badgeSet('up',U.filter(u=>u.k!=='a'&&S.oil>=cost(u,1)).length+B.filter(b=>bl(b.id)<b.max&&S.oil>=bcost(b)).length);
+ badgeSet('ac',U.filter(u=>u.k==='a'&&S.oil>=cost(u,1)).length);
+ const nx=P[S.pl+1];badgeSet('pl',nx&&S.oil>=nx.c?1:0);
+ badgeSet('sk',K.filter(k=>!S.own.includes(k.id)&&(k.reb?S.reb>=k.reb:S.oil>=k.c)).length);
+ txt('#bd-rb',S.pl>=2&&starGain()>=1?'!':'');
+ badgeSet('tr',Math.max(0,S.ach.length-S.seen));
+ const sc=stOn()?SM.filter(m=>sl(m.id)<m.max&&(m.id==='drill'||sl('drill'))&&S.oil>=smCost(m)).length:0;txt('#bd-st',stCap()&&S.st.stored>=stCap()?'!':sc?String(sc):'');
+}
+const DROP=$('#oilico').innerHTML;
+const MQ=[];let mOpen=false;
+function modal(o){MQ.push(o);if(!mOpen)nextModal()}
+function nextModal(){const o=MQ.shift();if(!o){mOpen=false;$('#modal').hidden=true;return}mOpen=true;
+ txt('#mt',o.t);txt('#ms',o.s);$('#mr').innerHTML=o.r!=null?DROP+'<span>+'+fmt(o.r)+'</span>':'';$('#md').innerHTML=o.days||'';txt('#mb',o.btn||'OK');$('#modal').hidden=false;
+ $('#mb').onclick=()=>{o.go&&o.go();sfx('gold');const rr=$('#mb').getBoundingClientRect();if(o.r)flyMany(rr.left+rr.width/2,rr.top,8);update();save();nextModal()}}
+let flying=0;
+function fly(x,y,delay=0){if(flying>24)return;flying++;const d=document.createElement('div');d.className='fly';d.innerHTML=DROP;d.style.transform=`translate(${x-14}px,${y-14}px)`;document.body.appendChild(d);
+ const t=$('#oilico').getBoundingClientRect();
+ setTimeout(()=>{d.style.transform=`translate(${t.left+t.width/2-14}px,${t.top+t.height/2-14}px) scale(.75)`},30+delay);
+ setTimeout(()=>{d.remove();flying--;const o=$('#oil');o.classList.add('bump');setTimeout(()=>o.classList.remove('bump'),80)},620+delay)}
+const flyMany=(x,y,n)=>{for(let i=0;i<n;i++)fly(x+(Math.random()-.5)*70,y+(Math.random()-.5)*30,i*45)};
+const flash=el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')};
+function daily(){const now=Date.now(),d=S.daily;if(now-d.last<20*3600e3)return;if(now-d.last>48*3600e3)d.streak=0;const day=d.streak%7+1,v=Math.max(perSec()*300,1000)*(day===7?14:day);
+ const days=Array.from({length:7},(_,i)=>`<div class="${i+1<day?'got':i+1===day?'now':''}">Day<br>${i+1}</div>`).join('');
+ modal({t:'Daily reward',s:day===7?'Day 7 jackpot! Your streak starts over tomorrow.':`Day ${day} of your login streak. Come back tomorrow for a bigger prize!`,r:v,days:`<div class="days">${days}</div>`,btn:'Claim',go:()=>{gain(v);d.last=Date.now();d.streak++;addXP(30)}})}
+let tt;const toast=(m,g)=>{const t=$('#toast');t.textContent=m;t.classList.toggle('g',!!g);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+const scene=$('#scene'),ship=$('#ship');
+function pop(x,y,t,cls){const s=document.createElement('span');s.className='pop '+(cls||'');s.textContent=t;s.style.left=x+'px';s.style.top=y+'px';scene.appendChild(s);setTimeout(()=>s.remove(),900)}
+
+/* canvas sky: parallax stars, shooting stars, engine sparks, oil droplets */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('#sky'),cx=cv.getContext('2d');let W=1,H=1,noz={x:0,y:0},shipC={x:0,y:0,r:80};const dT={},dP={},dL={};
+const stars=Array.from({length:150},()=>{const l=Math.floor(Math.random()*3);return{x:Math.random(),y:Math.random(),l,r:[.6,1,1.7][l],sp:[.015,.04,.1][l],tw:1+Math.random()*3,ph:Math.random()*6}});
+let parts=[],shoots=[];
+function size(){const d=Math.min(devicePixelRatio||1,2);W=scene.clientWidth;H=scene.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+ const r=ship.getBoundingClientRect(),s=scene.getBoundingClientRect();noz={x:r.left-s.left+r.width/2,y:r.top-s.top+r.height*.82};shipC={x:noz.x,y:r.top-s.top+r.height/2,r:r.width/2}}
+/* auto-clicker drones orbit the ship and zap it */
+function drones(t,dt){
+ const ad=U.filter(u=>u.k==='a'&&(S.up[u.id]||0)>0),tt=RM?0:t/1000;
+ ad.forEach((u,i)=>{const n=S.up[u.id],ang=tt*(.7+i*.08)+i*Math.PI*2/ad.length,rad=shipC.r*1.08+(i%2)*16,
+  x=shipC.x+Math.cos(ang)*rad,y=shipC.y+Math.sin(ang)*rad*.6,hx=shipC.x+(x-shipC.x)*.3,hy=shipC.y+(y-shipC.y)*.3;
+  dT[u.id]=(dT[u.id]||0)+dt*speed();dP[u.id]=(dP[u.id]||0)+dt;
+  if(dT[u.id]>1/Math.min(1+Math.log10(n*u.v+1)*1.5,6)){dT[u.id]=0;dL[u.id]=.09;if(!RM)for(let k=0;k<3;k++)parts.push({x:hx,y:hy,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,g:0,life:.3,max:.3,r:1.5,c:u.col})}
+  if(dL[u.id]>0){dL[u.id]-=dt;cx.globalAlpha=.85;cx.strokeStyle=u.col;cx.lineWidth=2.5;cx.beginPath();cx.moveTo(x,y);cx.lineTo(hx,hy);cx.stroke()}
+  cx.globalAlpha=1;cx.fillStyle='#000a';cx.beginPath();cx.ellipse(x,y+10,8,2.5,0,0,7);cx.fill();
+  cx.fillStyle=u.col;cx.beginPath();cx.arc(x,y,8,0,7);cx.fill();
+  cx.fillStyle='#120d24';cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();
+  cx.strokeStyle=u.col;cx.lineWidth=2;cx.beginPath();cx.moveTo(x-12,y-2);cx.lineTo(x+12,y-2);cx.stroke();
+  cx.fillStyle=Math.sin(t/150+i)>0?'#fff':u.col;cx.beginPath();cx.arc(x,y-9,2,0,7);cx.fill();
+  if(dP[u.id]>1.3){dP[u.id]=0;pop(x,y-14,'+'+fmt(u.v*n*msm(n)*speed()*baseTap()*critAvg()*1.3),'auto')}
+ });
+}
+const sizeObs=new ResizeObserver(size);sizeObs.observe(scene);
+const burst=(x,y,n,cols,sp=1)=>{for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*320*sp,vy:(-60-Math.random()*240)*sp,g:600,life:.8,max:.8,r:2+Math.random()*3,c:cols[i%cols.length]})};
+let ast=null,lt2=performance.now();
+function frame(t){
+ const dt=Math.min((t-lt2)/1000,.05);lt2=t;cx.clearRect(0,0,W,H);const sp=rushT>0?3:1;
+ for(const s of stars){if(!RM){s.y+=s.sp*dt*sp;if(s.y>1){s.y=0;s.x=Math.random()}}
+  cx.globalAlpha=.35+.65*Math.abs(Math.sin(t/1000*s.tw+s.ph));cx.fillStyle=s.l===2?'#fff':'#cfc4ff';cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,7);cx.fill()}
+ if(!RM&&Math.random()<dt*.12)shoots.push({x:Math.random()*W,y:Math.random()*H*.4,vx:-300-Math.random()*200,vy:160,life:.7});
+ cx.lineCap='round';
+ shoots=shoots.filter(s=>{s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;const g=cx.createLinearGradient(s.x,s.y,s.x-s.vx*.18,s.y-s.vy*.18);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');cx.globalAlpha=Math.max(s.life/.7,0);cx.strokeStyle=g;cx.lineWidth=2;cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x-s.vx*.18,s.y-s.vy*.18);cx.stroke();return s.life>0});
+ if(!RM)for(let i=0;i<2*sp;i++)parts.push({x:noz.x+(Math.random()-.5)*14,y:noz.y,vx:(Math.random()-.5)*30,vy:120+Math.random()*120,g:0,life:.5,max:.5,r:1.5+Math.random()*2,c:skin().fl});
+ parts=parts.filter(p=>{p.x+=p.vx*dt;p.vy+=p.g*dt;p.y+=p.vy*dt;p.life-=dt;cx.globalAlpha=Math.max(p.life/p.max,0);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();return p.life>0});
+ if(parts.length>600)parts.splice(0,parts.length-600);
+ cx.globalAlpha=1;drones(t,dt);cx.globalAlpha=1;
+ if(ast){ast.t+=dt;const x=-70+(W+140)*(ast.t/ast.d),y=ast.y+Math.sin(ast.t*2)*24;ast.el.style.transform=`translate(${x}px,${y}px) rotate(${ast.t*90}deg)`;if(ast.t>=ast.d){ast.el.remove();ast=null}}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const AST=`<svg viewBox="0 0 64 64"><path d="M14 18L30 8L48 12L58 28L52 48L34 58L14 50L6 32Z" fill="#ffd24a"/><path d="M30 8L48 12L58 28L52 48L34 58Z" fill="#c9900f" opacity=".55"/><circle cx="24" cy="26" r="6" fill="#c9900f"/><circle cx="40" cy="40" r="5" fill="#c9900f"/><circle cx="22" cy="44" r="3" fill="#c9900f"/><path d="M16 22L28 14" stroke="#fff6c8" stroke-width="3" stroke-linecap="round"/></svg>`;
+function spawnAst(){if(ast)return;const el=document.createElement('button');el.className='ast';el.setAttribute('aria-label','Golden asteroid, tap it for a bonus');el.innerHTML=AST;scene.appendChild(el);
+ ast={el,t:0,d:7,y:H*(.12+Math.random()*.3)};
+ el.addEventListener('click',e=>{const r=scene.getBoundingClientRect(),x=e.clientX?e.clientX-r.left:W/2,y=e.clientY?e.clientY-r.top:H/3;
+  S.ast++;sfx('gold');addXP(15);flyMany(e.clientX||W/2,e.clientY||H/3,8);burst(x,y,24,['#ffd24a','#fff4c2','#ff9a2a'],1.3);
+  if(Math.random()<.5){rushT=15+bl('rushx')*5;pop(x,y,'OIL RUSH ×5!','gold');toast(`Oil Rush! Everything ×5 for ${rushT} seconds`,1)}
+  else{const v=Math.max(perSec()*60,perClick()*30,100)*(1+bl('lens')*.5);gain(v);pop(x,y,'+'+fmt(v),'gold');toast(`Golden asteroid: +${fmt(v)} oil`,1)}
+  el.remove();ast=null;update()});
+}
+
+ship.addEventListener('click',e=>{
+ const now=performance.now();combo=now-lastTap<700?Math.min(combo+1,comboMax()):Math.max(combo,1);lastTap=now;S.best=Math.max(S.best,combo);
+ let v=perClick(),crit=Math.random()<critChance();if(crit){v*=critPow();S.crits++}
+ gain(v);S.taps++;addXP(1);
+ const r=scene.getBoundingClientRect(),x=e.clientX?e.clientX-r.left:r.width/2,y=e.clientY?e.clientY-r.top:r.height*.4;
+ pop(x,y,(crit?'CRIT +':'+')+fmt(v),crit?'crit':'');burst(x,y,crit?18:8,crit?['#ff6b5b','#ffd24a','#fff']:['#3ef0c8','#9b7bff','#ff6b5b','#120d24']);
+ sfx(crit?'crit':'tap',combo);if(S.taps===15)$('#hint').hidden=true;
+ const side=x<r.width/2?'tl':'tr';ship.classList.add(side);setTimeout(()=>ship.classList.remove(side),90);
+ if(crit){scene.classList.remove('shake');void scene.offsetWidth;scene.classList.add('shake')}
+ const fx=e.clientX||r.left+x,fy=e.clientY||r.top+y;fly(fx,fy);if(crit)flyMany(fx,fy,4);update();
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>{x.setAttribute('aria-selected',x===b);$('#t-'+x.dataset.t).hidden=x!==b});if(b.dataset.t==='tr'){updStats();S.seen=S.ach.length}
+ if(innerWidth<900){const sh=$('.shop').getBoundingClientRect();if(sh.top>innerHeight*.45)$('.shop').scrollIntoView({behavior:'smooth'})}update()}));
+document.querySelectorAll('.mode button').forEach(b=>b.addEventListener('click',()=>{
+ mode=b.dataset.m==='max'?'max':+b.dataset.m;document.querySelectorAll('.mode button').forEach(x=>x.classList.toggle('on',x.dataset.m===b.dataset.m));update()}));
+$('#aclist').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const u=U.find(x=>x.id===b.dataset.u),n=qty(u),c=cost(u,n);
+ if(S.oil>=c){const first=!S.up[u.id];S.oil-=c;S.up[u.id]=(S.up[u.id]||0)+n;sfx('buy');addXP(3);flash($('#u-'+u.id));if(first)toast(`${u.n} joined your fleet!`);update()}});
+$('#ulist').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const u=U.find(x=>x.id===b.dataset.u),n=qty(u),c=cost(u,n);
+ if(S.oil>=c){S.oil-=c;S.up[u.id]=(S.up[u.id]||0)+n;sfx('buy');addXP(3);flash($('#u-'+u.id));update()}});
+$('#blist').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const o=B.find(x=>x.id===b.dataset.b),c=bcost(o);
+ if(bl(o.id)<o.max&&S.oil>=c){S.oil-=c;S.bo[o.id]=bl(o.id)+1;sfx('buy');addXP(10);flash($('#b-'+o.id));update()}});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p,p=P[i];
+ if(i===S.pl+1&&S.oil>=p.c){S.oil-=p.c;S.pl=i;S.maxPl=Math.max(S.maxPl,i);renderScene();renderStation();sfx('fly');addXP(50*(i+1));rushT=Math.max(rushT,0);update();save();toast(`Landed on ${p.n}! Oil ×${p.m.toLocaleString('en-US')}`)}});
+$('#klist').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=K.find(x=>x.id===b.dataset.k);
+ if(!S.own.includes(k.id)){if(k.reb){if(S.reb<k.reb)return}else{if(S.oil<k.c)return;S.oil-=k.c}S.own.push(k.id);toast(`${RAR[k.r][0]} skin unlocked: ${k.n}!`,1);sfx('ach')}
+ S.skin=k.id;renderShip();update();save()});
+$('#stlist').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||!stOn())return;const m=SM.find(x=>x.id===b.dataset.m),c=smCost(m),l=sl(m.id);
+ if(l>=m.max||(m.id!=='drill'&&!sl('drill'))||S.oil<c)return;S.oil-=c;S.st.lv[m.id]=l+1;sfx('buy');addXP(8);if(!l)toast(`${m.n} built on the Moon!`,1);renderStation();if(S.pl===1)renderScene();flash($('#m-'+m.id));update();save()});
+$('#stcol').addEventListener('click',()=>stCollect(false));
+const confirmBtn=(b,label,fn)=>{if(b.dataset.c){delete b.dataset.c;fn();return}b.dataset.c=1;b.textContent=label;b.disabled=false;setTimeout(()=>{if(!b.dataset.c)return;delete b.dataset.c;if(b.id==='reset')b.textContent='Reset all progress';update()},3000)};
+$('#rbtn').addEventListener('click',e=>{const g=starGain();if(S.pl<2||g<1)return;confirmBtn(e.currentTarget,'Tap again to confirm',()=>{
+ S.stars+=g;S.reb++;addXP(200);Object.assign(S,{oil:0,run:0,up:{},bo:{},pl:0});combo=0;rushT=0;renderScene();sfx('ach');update();save();toast(`Reborn! +${g} star${g>1?'s':''}. Oil +${S.stars*10}% forever`,1)})});
+$('#reset').addEventListener('click',e=>{const btn=e.currentTarget;confirmBtn(btn,'Tap again to erase everything',()=>{S=def();btn.textContent='Reset all progress';combo=0;rushT=0;build();renderScene();renderShip();update();updStats();save();toast('Fresh start')})});
+const snd=$('#snd'),sndT=()=>{snd.innerHTML=`<svg viewBox="0 0 24 24" fill="#fff"><path d="M3 9h4l5-4v14l-5-4H3z"/>${S.sound?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="#ff6b5b" stroke-width="2.6" stroke-linecap="round"/>'}</svg>`;snd.setAttribute('aria-label',S.sound?'Sound on':'Sound off')};
+snd.addEventListener('click',()=>{S.sound=!S.sound;sndT();sfx('buy');save()});
+
+build();renderScene();renderShip();sndT();
+let lastRank=rank();
+const away=Math.min((Date.now()-S.last)/1000,7200*(1+bl('night'))),off=perSec()*away;
+const pendingOff=away>30&&off>0?off:0;
+if(sl('drill'))S.st.stored=Math.min(stCap(),S.st.stored+stRate()*away);
+$('#sship').innerHTML=shipSVG(skin());
+setTimeout(()=>{$('#splash').classList.add('off');setTimeout(()=>$('#splash').remove(),500);
+ if(pendingOff)modal({t:'Welcome back!',s:`Your fleet kept mining for ${dur(away)} while you were away.`,r:pendingOff,btn:'Collect',go:()=>gain(pendingOff)});daily()},1300);
+update();
+let lt=Date.now();
+setInterval(()=>{const now=Date.now(),dt=Math.min((now-lt)/1000,3600);lt=now;
+ gain(perSec()*dt);S.time+=dt;if(sl('drill')){const cp=stCap();S.st.stored=Math.min(cp,S.st.stored+stRate()*dt);if(sl('pad')&&S.st.stored>=cp*.999)stCollect(true)}S.auto+=autoTps()*dt;if(rushT>0)rushT=Math.max(0,rushT-dt);
+ if(performance.now()-lastTap>1000&&combo>0)combo=Math.max(0,combo-dt*25);
+ astT-=dt;if(astT<=0){spawnAst();astT=(30+Math.random()*35)/(1+bl('magnet')*.35)}
+ acc+=dt;if(acc>=1){acc=0;checkAch();const rk=rank();if(rk!==lastRank){lastRank=rk;toast(`Promoted to ${rk}!`,1);sfx('ach')}if(!$('#t-tr').hidden)updStats()}
+ update()},100);
+setInterval(save,5000);
+document.addEventListener('visibilitychange',save);addEventListener('pagehide',save);
+}
+</script>
+</body>
+</html>
