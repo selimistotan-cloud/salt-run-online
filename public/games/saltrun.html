@@ -95,6 +95,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #mbox .fx{display:inline-block;font:700 11px Rubik;padding:2px 7px;border-radius:999px;margin:2px 3px 0 0;color:#111}
 #mbox p{margin:6px 0;color:#ffffffd0;font-size:14px}
 #mbox h4{margin:12px 0 6px;font:900 13px Rubik;color:#ffffffa0;letter-spacing:.03em}
+@media (pointer:coarse) and (min-width:700px){#job{top:12px;bottom:auto;width:auto;max-width:38vw;white-space:normal;font-size:15px}#prompt{bottom:auto;top:52px}}
 #hud.cine>:not(#pay):not(#skip):not(#banner){opacity:0!important;transition:opacity .3s}
 @media(pointer:coarse),(max-width:700px){
  #radar{left:auto;right:14px;top:316px;bottom:auto;width:120px;height:120px}
@@ -126,11 +127,19 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 </div>
 
 <style>
-#touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:14px;gap:10px;pointer-events:none}
-#joy{pointer-events:auto;width:132px;height:132px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff40;position:relative;touch-action:none;backdrop-filter:blur(4px);flex:none}
+#touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:flex-end;align-items:flex-end;padding:14px;gap:10px;pointer-events:none}
+#jzone{position:fixed;left:0;bottom:0;width:50vw;height:58vh;pointer-events:auto;touch-action:none}
+#touch.arrows:not(.foot) #jzone{display:none}
+#arrows{position:fixed;left:14px;bottom:14px;display:none;gap:12px;pointer-events:none}
+#touch.arrows:not(.foot) #arrows{display:flex}
+#arrows button{width:clamp(76px,11vw,104px);height:clamp(76px,11vw,104px);font-size:26px}
+#steerB{position:fixed;left:14px;bottom:calc(58vh + 8px);pointer-events:auto;font:800 12px Rubik;color:#fff;background:#000a;border:0;border-radius:999px;padding:8px 12px;min-height:36px}
+#touch.foot #steerB{display:none}
+#joy{pointer-events:none;width:clamp(132px,18vw,170px);height:clamp(132px,18vw,170px);border-radius:50%;background:#ffffff1a;border:2px solid #ffffff40;position:absolute;left:18px;bottom:18px;touch-action:none;backdrop-filter:blur(4px);transition:opacity .2s;opacity:.55}
+#joy.live{opacity:1;transition:none}
 #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffffb0;box-shadow:0 4px 10px #0006}
-#touch .rt{display:grid;grid-template-columns:repeat(3,58px);grid-template-areas:"nos hb ent" "brk gas gas";gap:8px}
-#touch button{pointer-events:auto;height:58px;border-radius:18px;border:0;background:#ffffff26;color:#fff;font:900 14px Rubik;backdrop-filter:blur(4px);touch-action:none}
+#touch .rt{display:grid;grid-template-columns:repeat(3,clamp(58px,8.5vw,84px));grid-template-areas:"nos hb ent" "brk gas gas";gap:8px}
+#touch button{pointer-events:auto;height:clamp(58px,8.5vw,84px);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:18px;border:0;background:#ffffff26;color:#fff;font:900 14px Rubik;backdrop-filter:blur(4px);touch-action:none}
 #touch button.on{background:#ffffff66}
 #touch .gas{grid-area:gas;background:#7ad35a66}#touch .gas.on{background:#7ad35acc;color:#000}
 #touch .nos{grid-area:nos;background:#3fa4ff55}#touch .nos.on{background:#3fa4ffcc}
@@ -139,7 +148,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #touch.foot .car{visibility:hidden}
 </style>
 <div id="touch">
-  <div id="joy" aria-label="Joystick"><div id="knob"></div></div>
+  <div id="jzone" aria-label="Joystick area: touch anywhere here"><div id="joy"><div id="knob"></div></div></div>
+  <div id="arrows"><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button></div>
+  <button id="steerB" aria-label="Change steering style">Steering: Stick</button>
   <div class="rt"><button class="car nos" data-k="nos" aria-label="Nitro">NOS</button><button class="car hb" data-k="hb" aria-label="Drift">DRIFT</button><button class="use" id="useB" aria-label="Use">USE</button><button class="ent" id="entB" aria-label="Get out of or into the car">EXIT</button><button class="car brk" data-k="down" aria-label="Brake">BRK</button><button class="car gas" data-k="up" aria-label="Gas">GAS</button></div>
 </div>
 
@@ -328,7 +339,9 @@ const quips=['says it\'s for his fries','is "seasoning a steak" at 3am','needs i
 
 // ================= THREE SETUP =================
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+const Q={pr:TOUCH?Math.min(devicePixelRatio||1,1):Math.min(devicePixelRatio||1,1.6),frames:0,time:0,low:0};
+renderer.setPixelRatio(Q.pr);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
 renderer.outputEncoding=T.sRGBEncoding;
@@ -340,7 +353,7 @@ scene.background=cTex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);g
 scene.fog=new T.Fog('#d98a72',900,3200);
 scene.add(new T.HemisphereLight('#ffd6b0','#2a2038',.45));
 const sun=new T.DirectionalLight('#ffb27a',1.35);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=true;sun.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048);
 Object.assign(sun.shadow.camera,{left:-560,right:560,top:560,bottom:-560,near:10,far:2000});
 sun.shadow.bias=-.0006;scene.add(sun,sun.target);
 const SUNOFF=new T.Vector3(-560,560,280);
@@ -624,8 +637,8 @@ function reset(){
   if(!playerMesh)playerMesh=carMesh('player');
   S.p.mesh=playerMesh;applyCarSkin(playerMesh,C.car);applyFit(me,C.fit);S.rc=[];clearSkids();closeMenu();
   for(let k=0;k<2;k++)spawnCop(true);
-  for(let k=0;k<24;k++)spawnCiv(true);
-  if(!S.peds.length)for(let k=0;k<24;k++)S.peds.push({mesh:humanMesh(pick(shirtMs))});
+  for(let k=0;k<(TOUCH?14:24);k++)spawnCiv(true);
+  if(!S.peds.length)for(let k=0;k<(TOUCH?14:24);k++)S.peds.push({mesh:humanMesh(pick(shirtMs))});
   S.peds.forEach(p=>{placePed(p,true);p.mesh.visible=true});
   heli.visible=spot.visible=false;lastZone='';me.visible=bagProp.visible=false;$('skip').style.display='none';$('hud').classList.remove('cine');$('banner').style.opacity=0;
   syncTrays();
@@ -804,8 +817,11 @@ function update(dt){
   tickProduction(dt);S.saveT-=dt;if(S.saveT<=0){S.saveT=5;saveCareer()}
   if(foot)drive(p,0,0,1,dt);
   else{
-    if(J.active){if(Math.abs(J.x)>.1)sIn=clamp(J.x*1.15,-1,1);if(!thr)thr=J.y<-.22?clamp(-J.y*1.25,0,1):J.y>.35?-clamp(J.y*1.2,0,1):0}
-    p.st=lerp(p.st,sIn,1-Math.exp(-dt*(sIn?7:11)));
+    if(J.active&&STEER!=='arrows'){
+      if(STEER==='stick'){const ax=Math.abs(J.x);if(ax>.08)sIn=Math.sign(J.x)*Math.min(1,Math.pow((ax-.08)/.82,1.4))}
+      if(!thr)thr=J.y<-.2?clamp((-J.y-.2)/.6,0,1):J.y>.4?-clamp((J.y-.4)/.5,0,1):0}
+    if(STEER==='tilt'&&TILT.on&&!keys.left&&!keys.right){const v=TILT.v,av=Math.abs(v);sIn=av<2.5?0:Math.sign(v)*Math.min(1,Math.pow((av-2.5)/20,1.25))}
+    p.st=lerp(p.st,sIn,1-Math.exp(-dt*(TOUCH?(sIn?10:13):(sIn?7:11))));
     boost=!!K('nos')&&S.nos>0&&thr>0;
     const imp=drive(p,thr,p.st,K('hb'),dt,boost);skid(p);
     if(imp>170){S.hp-=(imp-170)*.06;shake=Math.min(8,imp/45)}
@@ -853,7 +869,7 @@ function update(dt){
   if(active.length>want){const c=active.find(c=>Math.hypot(c.x-P.x,c.y-P.y)>950);if(c){S.cops.splice(S.cops.indexOf(c),1);freeMesh(c)}}
   for(let k=S.cops.length-1;k>=0;k--){const c=S.cops[k];if(c.parked&&c.life<=0&&Math.hypot(c.x-P.x,c.y-P.y)>600){S.cops.splice(k,1);freeMesh(c)}}
   for(let k=S.civs.length-1;k>=0;k--){const c=S.civs[k],d=Math.hypot(c.x-P.x,c.y-P.y);if(d>1500||(Math.abs(c.f)<5&&(c.idle=(c.idle||0)+dt)>12&&d>500)){S.civs.splice(k,1);freeMesh(c)}else if(Math.abs(c.f)>=5)c.idle=0}
-  if(S.civs.length<24)spawnCiv(false);
+  if(S.civs.length<(TOUCH?14:24))spawnCiv(false);
 
   // crew heat: cops chasing a nearby crew member chase you too
   if(NET.on&&!S.inBase){NET.heatT=(NET.heatT||0)-dt;for(const r of NET.remotes.values()){const s2=r.cur;if(!s2||s2.ib||!s2.w)continue;const rx=s2.md===1?s2.mx:s2.x,ry=s2.md===1?s2.my:s2.y;
@@ -1350,7 +1366,7 @@ function render(t,dt){
   const shx=Math.sin(t*61)*shake*.5,shy=Math.cos(t*53)*shake*.5;
   if(mode==='cut')renderCut(t,dt);
   else if(mode==='foot'){const m=S.me,mf=Math.cos(m.a),ms=Math.sin(m.a);
-    S.camA+=wrap(m.a-S.camA)*(1-Math.exp(-dt*(jv().active?1.4:4)));
+    if(S.camHold>0)S.camHold-=dt;else if(!jv().active)S.camA+=wrap(m.a-S.camA)*(1-Math.exp(-dt*3));else if(m.moving&&Math.abs(jv().x)<.35)S.camA+=wrap(m.a-S.camA)*(1-Math.exp(-dt*.9));
     if(S.inBase&&!fp){const k=1-Math.exp(-dt*6),tx=m.x,tz=m.y+70;S.cam.x=lerp(S.cam.x,tx,k);S.cam.y=lerp(S.cam.y,120,k);S.cam.z=lerp(S.cam.z,tz,k);if(!S.camInit){S.cam.set(tx,120,tz);S.camInit=1}camera.position.copy(S.cam);camera.fov=lerp(camera.fov,55,.1);camera.updateProjectionMatrix();camera.lookAt(m.x,6,m.y+8)}
     else if(fp){camera.position.set(m.x+mf*2,27,m.y+ms*2);camera.fov=lerp(camera.fov,75,1-Math.exp(-dt*5));camera.updateProjectionMatrix();camera.lookAt(m.x+mf*60,24,m.y+ms*60)}
     else{const tx=m.x-Math.cos(S.camA)*58,tz=m.y-Math.sin(S.camA)*58,k=1-Math.exp(-dt*6);
@@ -1368,7 +1384,8 @@ function render(t,dt){
       camera.lookAt(camera.position.x+Math.cos(look)*100,17,camera.position.z+Math.sin(look)*100);S.camInit=0;
     }else{
       const dist=120+speed*.09,h=56+speed*.03;
-      const tx=p.x-Math.cos(S.camA)*dist,tz=p.y-Math.sin(S.camA)*dist;
+      if(!LOOK.id)S.look=(S.look||0)*Math.exp(-dt*2.5);const ca=S.camA+(S.look||0);
+      const tx=p.x-Math.cos(ca)*dist,tz=p.y-Math.sin(ca)*dist;
       if(!S.camInit){S.cam.set(tx,h,tz);S.camInit=1}
       const k=1-Math.exp(-dt*7);S.cam.x=lerp(S.cam.x,tx,k);S.cam.y=lerp(S.cam.y,h,k);S.cam.z=lerp(S.cam.z,tz,k);
       camera.position.set(S.cam.x+shx,S.cam.y+shy,S.cam.z);
@@ -1478,10 +1495,14 @@ function hud(){
 
 // ================= LOOP + INPUT =================
 function frame(ts){
-  const t=ts/1000,dt=Math.min(.033,t-last||.016);last=t;
+  const t=ts/1000,dt=Math.min(.1,t-last||.016);last=t;
   pollPad();
-  if(running){update(dt);hud()}else if(S)S.t+=dt;
+  if(running){const n=Math.max(1,Math.ceil(dt/.025)),h=dt/n;for(let k=0;k<n&&running;k++)update(h);hud()}else if(S)S.t+=dt;
   if(S)render(t,dt);
+  // adaptive quality: if the device can't keep up, lower resolution, then shadows
+  if(running){Q.frames++;Q.time+=dt;if(Q.time>3){const fps=Q.frames/Q.time;Q.frames=Q.time=0;
+    if(fps<38&&Q.pr>.65){Q.pr=Math.max(.6,Q.pr-.2);renderer.setPixelRatio(Q.pr);resize()}
+    else if(fps<30&&sun.castShadow){sun.castShadow=false}}}
   requestAnimationFrame(frame);
 }
 const km={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'hb',ShiftLeft:'nos',ShiftRight:'nos'};
@@ -1500,22 +1521,47 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 addEventListener('pointerdown',e=>{if(!e.target.closest('#menu'))skipCut()});
 $('view').onclick=e=>{toggleView();e.currentTarget.blur()};
 try{if(localStorage.getItem('saltrun-view')==='fp')toggleView()}catch(e){}
-if(matchMedia('(pointer:coarse)').matches)$('touch').style.display='flex';
+if(TOUCH)$('touch').style.display='flex';
 for(const b of document.querySelectorAll('#touch button[data-k]')){
   const k=b.dataset.k,on=e=>{e.preventDefault();keys[k]=1;b.classList.add('on')},off=e=>{e.preventDefault();keys[k]=0;b.classList.remove('on')};
-  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);
+  b.addEventListener('pointerdown',e=>{try{b.setPointerCapture(e.pointerId)}catch(_){}on(e)});b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 $('entB').addEventListener('pointerdown',e=>{e.preventDefault();toggleCar()});
 $('useB').addEventListener('pointerdown',e=>{e.preventDefault();doAct()});
 $('phoneB').onclick=e=>{e.currentTarget.blur();if(running)openPhone()};
-// touch joystick
-{const base=$('joy'),knob=$('knob');let id=null;
- const set=e=>{const r=base.getBoundingClientRect(),R=r.width/2-12;let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}
-   knob.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/R;joy.y=dy/R;joy.mag=Math.min(1,d/R);joy.active=1};
- base.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{base.setPointerCapture(id)}catch(_){}set(e)});
- base.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
- const up=e=>{if(e.pointerId!==id)return;id=null;joy.active=0;joy.x=joy.y=joy.mag=0;knob.style.transform=''};
- base.addEventListener('pointerup',up);base.addEventListener('pointercancel',up);}
+// touch joystick: appears wherever your thumb lands on the left half
+{const zone=$('jzone'),base=$('joy'),knob=$('knob');let id=null,cx=0,cy=0;
+ const R=()=>base.offsetWidth/2-14;
+ const set=e=>{let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy),r=R();if(d>r){dx*=r/d;dy*=r/d}
+   knob.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/r;joy.y=dy/r;joy.mag=Math.min(1,d/r);joy.active=1};
+ zone.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;try{zone.setPointerCapture(id)}catch(_){}
+   const zr=zone.getBoundingClientRect(),w=base.offsetWidth;cx=clamp(e.clientX,zr.left+w/2+6,zr.right-w/2);cy=clamp(e.clientY,zr.top+w/2,zr.bottom-w/2-6);
+   base.style.left=(cx-zr.left-w/2)+'px';base.style.top=(cy-zr.top-w/2)+'px';base.style.bottom='auto';base.classList.add('live');set(e)});
+ zone.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
+ const up=e=>{if(e.pointerId!==id)return;id=null;joy.active=0;joy.x=joy.y=joy.mag=0;knob.style.transform='';base.classList.remove('live');base.style.left='';base.style.top='';base.style.bottom=''};
+ zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);zone.addEventListener('lostpointercapture',up);}
+// drag the empty right side of the screen to look around
+const LOOK={id:null,x:0};
+$('gl').addEventListener('pointerdown',e=>{if(!running||LOOK.id!==null||e.clientX<innerWidth*.45)return;LOOK.id=e.pointerId;LOOK.x=e.clientX;try{$('gl').setPointerCapture(e.pointerId)}catch(_){}});
+$('gl').addEventListener('pointermove',e=>{if(e.pointerId!==LOOK.id||!S)return;const dx=e.clientX-LOOK.x;LOOK.x=e.clientX;
+  if(S.mode==='foot'){S.camA+=dx*.006;S.camHold=1.6}else S.look=clamp((S.look||0)+dx*.006,-2.6,2.6)});
+const lookUp=e=>{if(e.pointerId===LOOK.id)LOOK.id=null};
+$('gl').addEventListener('pointerup',lookUp);$('gl').addEventListener('pointercancel',lookUp);
+// steering style for touch: Stick, Buttons or Tilt
+let STEER='stick';try{STEER=localStorage.getItem('saltrun-steer')||'stick'}catch(e){}
+const TILT={on:false,v:0};
+function tiltHandler(e){const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  const v=ang===90?e.beta:ang===-90||ang===270?-e.beta:e.gamma;if(v!=null){TILT.v=clamp(v,-45,45);TILT.on=true}}
+async function enableTilt(){
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}
+    addEventListener('deviceorientation',tiltHandler);return true}catch(e){return false}}
+function applySteer(){$('touch').classList.toggle('arrows',STEER==='arrows');$('steerB').textContent='Steering: '+{stick:'Stick',arrows:'Buttons',tilt:'Tilt'}[STEER];try{localStorage.setItem('saltrun-steer',STEER)}catch(e){}}
+$('steerB').addEventListener('click',async e=>{e.currentTarget.blur();const order=['stick','arrows','tilt'];let next=order[(order.indexOf(STEER)+1)%3];
+  if(next==='tilt'){const ok=await enableTilt();if(!ok){if(S)say('Tilt steering isn\'t available on this device or browser.');next='stick'}else if(S)say('Tilt steering on: tip the tablet left and right like a wheel. GAS and BRK still work, or push the stick up.')}
+  else if(S)say(next==='arrows'?'Button steering: ◀ ▶ on the left, pedals on the right.':'Stick steering: the joystick appears where your thumb lands. Push up for gas.');
+  STEER=next;applySteer()});
+if(STEER==='tilt')enableTilt().then(ok=>{if(!ok){STEER='stick';applySteer()}});
+applySteer();
 // gamepad
 let padPrev={};
 function pollPad(){
