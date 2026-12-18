@@ -109,7 +109,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 </style>
 <div id="wrap">
 <div id="gl"></div>
-<div id="hud">
+<div id="hud" style="visibility:hidden">
   <div id="obj"></div>
   <div id="help"></div>
   <div id="banner"><small id="bS"></small><h2 id="bT"></h2><p id="bP"></p></div>
@@ -217,6 +217,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 {
 const $=id=>document.getElementById(id);
 if(!window.THREE){$('play').textContent='Could not load 3D engine';throw new Error('no three')}
+{const tc=document.createElement('canvas');if(!(tc.getContext('webgl2')||tc.getContext('webgl'))){$('play').textContent='3D graphics are off in this browser';$('net').textContent='Salt Run needs WebGL. Try Chrome, Edge, Safari or Firefox with hardware acceleration turned on.';throw new Error('no webgl')}}
 const T=THREE;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -1533,7 +1534,7 @@ function pollPad(){
   if(now.st&&!padPrev.st&&!running)start();
   padPrev=now;
 }
-function start(){clearTimeout(end._t);reset();hudKey='';$('gl').classList.remove('dead');$('start').hidden=true;$('over').hidden=true;running=true;updTouch();mStart(Math.min(loadProg(),MISSIONS.length));if(!S.cust&&C.inv.length)newCustomer()}
+function start(){clearTimeout(end._t);$('hud').style.visibility='';reset();hudKey='';$('gl').classList.remove('dead');$('start').hidden=true;$('over').hidden=true;running=true;updTouch();mStart(Math.min(loadProg(),MISSIONS.length));if(!S.cust&&C.inv.length)newCustomer()}
 function respawn(){start()}
 $('play').onclick=()=>{if(NET.on){NET.ws.close()}start()};$('again').onclick=()=>start();
 const nameIn=$('nm');try{nameIn.value=localStorage.getItem('saltrun-name')||''}catch(e){}
