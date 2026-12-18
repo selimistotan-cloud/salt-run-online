@@ -29,13 +29,19 @@ const STATIONS = [
   { id: 3, name: 'Clear Asteroids', room: 'wep', x: 2040, y: 210, kind: 'seq' },
   { id: 4, name: 'Chart Course', room: 'nav', x: 2240, y: 800, kind: 'wires' },
   { id: 5, name: 'Prime Shields', room: 'shi', x: 1985, y: 1390, kind: 'seq' },
-  { id: 6, name: 'Fuel Cans', room: 'sto', x: 1110, y: 1390, kind: 'hold' },
+  { id: 6, name: 'Fuel Cans', room: 'sto', x: 1110, y: 1390, kind: 'slide' },
   { id: 7, name: 'Fix Wiring', room: 'ele', x: 610, y: 1160, kind: 'wires' },
   { id: 8, name: 'Align Engine', room: 'eng', x: 160, y: 720, kind: 'seq' },
-  { id: 9, name: 'Swipe Card', room: 'adm', x: 1390, y: 710, kind: 'wires' },
+  { id: 9, name: 'Swipe Card', room: 'adm', x: 1390, y: 710, kind: 'slide' },
 ];
 const BUTTON = { x: 1250, y: 275 };
-const MAP = { w: 2400, h: 1550, rooms: ROOMS, halls: HALLS, stations: STATIONS, button: BUTTON };
+const VENTS = [
+  { id: 0, g: 'a', x: 150, y: 960 }, { id: 1, g: 'a', x: 760, y: 410 }, { id: 2, g: 'a', x: 860, y: 1360 },
+  { id: 3, g: 'b', x: 1800, y: 410 }, { id: 4, g: 'b', x: 2260, y: 690 }, { id: 5, g: 'b', x: 2010, y: 1190 },
+  { id: 6, g: 'c', x: 1460, y: 150 }, { id: 7, g: 'c', x: 1090, y: 860 }, { id: 8, g: 'c', x: 1410, y: 1150 },
+];
+const FIX = { x: 840, y: 1140 };
+const MAP = { w: 2400, h: 1550, rooms: ROOMS, halls: HALLS, stations: STATIONS, button: BUTTON, vents: VENTS, fix: FIX };
 const RECTS = [...ROOMS, ...HALLS];
 
 const inside = (x, y) => RECTS.some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
@@ -81,10 +87,11 @@ function findPath(x, y, tx, ty) {
 // ---------- rules ----------
 const MAX_PLAYERS = 10;
 const SPEED = 260, BOT_SPEED = 225;
-const KILL_RANGE = 100, KILL_CD = 25000, REPORT_RANGE = 140, USE_RANGE = 110;
+const KILL_RANGE = 100, KILL_CD = 30000, REPORT_RANGE = 140, USE_RANGE = 110;
 const VISION = 340;
 const MEETING_MS = 60000, EJECT_MS = 6000, OVER_MS = 9000, QUICK_WAIT = 20000;
 const TASKS_EACH = 4;
+const SAB_CD = 40000, VENT_RANGE = 75, HATS = 7;
 const COLORS = [
   ['Red', '#e5383b'], ['Blue', '#2f6cf0'], ['Green', '#2fae4e'], ['Pink', '#f06bc8'], ['Orange', '#f28c28'],
   ['Yellow', '#f2d43a'], ['Purple', '#8a4bd6'], ['Cyan', '#3ad6d0'], ['White', '#e8eef2'], ['Brown', '#8a5a34'],
@@ -104,7 +111,7 @@ const send = (p, o) => { if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.strin
 const bcast = (room, o) => { const s = JSON.stringify(o); for (const p of room.players.values()) if (p.ws && p.ws.readyState === 1) p.ws.send(s); };
 const humans = room => [...room.players.values()].filter(p => !p.bot);
 const alive = room => [...room.players.values()].filter(p => p.alive);
-const pub = p => ({ id: p.id, name: p.name, color: p.color, bot: p.bot });
+const pub = p => ({ id: p.id, name: p.name, color: p.color, bot: p.bot, hat: p.hat || 0 });
 
 function makeRoom(quick) {
   const code = newCode();
@@ -142,12 +149,13 @@ function startGame(room) {
   for (const p of [...room.players.values()]) if (p.bot) room.players.delete(p.id);
   const need = Math.min(MAX_PLAYERS, Math.max(room.botsTarget, 4)) - room.players.size;
   const names = shuffle(BOT_NAMES.slice());
-  for (let i = 0; i < need; i++) addPlayer(room, { id: nextId++, name: names[i], bot: true, ws: null });
+  for (let i = 0; i < need; i++) addPlayer(room, { id: nextId++, name: names[i], bot: true, ws: null, hat: Math.random() * HATS | 0 });
   const all = [...room.players.values()];
   const impCount = all.length >= 8 ? 2 : 1;
   const imps = new Set(shuffle(all.slice()).slice(0, impCount).map(p => p.id));
   const now = Date.now();
   room.done = 0; room.total = 0; room.bodies = []; room.meeting = null; room.startedAt = now; room.countdownAt = 0;
+  room.lightsOut = false; room.sabReadyAt = now + 20000; room.sabId = 0;
   for (const p of all) {
     p.alive = true; p.role = imps.has(p.id) ? 'imp' : 'crew';
     p.tasks = shuffle(STATIONS.map(s => s.id)).slice(0, TASKS_EACH).map(id => ({ id, done: false }));
@@ -175,6 +183,7 @@ function checkWin(room) {
   else if (room.total > 0 && room.done >= room.total) { winner = 'crew'; reason = 'The crew finished every task.'; }
   if (!winner) return false;
   room.phase = 'over'; room.phaseEnd = Date.now() + OVER_MS;
+  room.lightsOut = false;
   bcast(room, { t: 'over', winner, reason, roles: [...room.players.values()].map(p => ({ ...pub(p), role: p.role, alive: p.alive })) });
   return true;
 }
@@ -186,6 +195,26 @@ function backToLobby(room) {
   sendLobby(room);
 }
 
+function sabotage(room, p) {
+  const now = Date.now();
+  if (room.phase !== 'play' || !p.alive || p.role !== 'imp' || room.lightsOut || now < room.sabReadyAt) return;
+  room.lightsOut = true; room.sabId++;
+  bcast(room, { t: 'lights', out: true });
+}
+function fixLights(room) {
+  if (!room.lightsOut) return;
+  room.lightsOut = false; room.sabReadyAt = Date.now() + SAB_CD;
+  bcast(room, { t: 'lights', out: false });
+}
+function useVent(room, p, to) {
+  if (room.phase !== 'play' || !p.alive || p.role !== 'imp') return false;
+  const from = VENTS.find(v => Math.hypot(v.x - p.x, v.y - p.y) < VENT_RANGE + 25), dest = VENTS[to];
+  if (!from || !dest || dest === from || dest.g !== from.g) return false;
+  p.x = dest.x; p.y = dest.y; p.lastPos = Date.now();
+  send(p, { t: 'tp', x: p.x, y: p.y });
+  bcast(room, { t: 'vent', id: p.id, from: from.id, to: dest.id });
+  return true;
+}
 function doKill(room, killer, victim) {
   const now = Date.now();
   if (room.phase !== 'play' || !killer.alive || killer.role !== 'imp' || now < killer.killReadyAt) return false;
@@ -200,7 +229,7 @@ function doKill(room, killer, victim) {
   // anyone nearby saw it
   for (const p of room.players.values()) {
     if (p === killer || p === victim || !p.alive || p.role === 'imp' || !p.bot) continue;
-    if (Math.hypot(p.x - killer.x, p.y - killer.y) < VISION * 0.85) p.ai.witness = { killer: killer.id, victim: victim.id };
+    if (Math.hypot(p.x - killer.x, p.y - killer.y) < VISION * (room.lightsOut ? 0.4 : 0.85)) p.ai.witness = { killer: killer.id, victim: victim.id };
   }
   checkWin(room);
   return true;
@@ -212,6 +241,7 @@ function startMeeting(room, caller, body) {
   for (const p of room.players.values()) { p.vote = null; if (p.bot) p.ai.room = roomAt(p.x, p.y); }
   const bodyP = body ? room.players.get(body.id) : null;
   const where = body ? roomAt(body.x, body.y) : null;
+  room.lightsOut = false;
   room.meeting = { caller: caller.id, body: body ? body.id : null, where, endsAt: now + MEETING_MS, chat: [], accuse: {} };
   room.phase = 'meeting';
   room.bodies = [];
@@ -271,6 +301,7 @@ function resume(room) {
   if (checkWin(room)) return;
   room.phase = 'play';
   const now = Date.now();
+  room.sabReadyAt = Math.max(room.sabReadyAt || 0, now + 20000);
   for (const p of room.players.values()) { if (p.role === 'imp') p.killReadyAt = now + 15000; if (p.bot) p.ai.witness = p.ai.witness && room.players.get(p.ai.witness.killer)?.alive ? p.ai.witness : null; }
   spawnAll(room);
   bcast(room, { t: 'resume' });
@@ -294,8 +325,17 @@ function botTick(room, p, dt, now) {
   const ai = p.ai;
   if (p.role === 'crew' || !p.alive) {
     // report bodies we spot
+    if (p.alive && p.role === 'crew' && room.lightsOut && ai.fixFor !== room.sabId && ai.mode !== 'report') {
+      ai.fixFor = room.sabId;
+      if (Math.random() < 0.45) { ai.mode = 'fix'; ai.task = null; botGo(p, FIX.x + rand(-15, 15), FIX.y + rand(5, 25)); ai.waitUntil = 0; }
+    }
+    if (ai.mode === 'fix') {
+      if (!room.lightsOut) { ai.mode = 'idle'; ai.path = []; }
+      else if (botMoveAlong(p, dt)) { if (!ai.waitUntil) ai.waitUntil = now + rand(1200, 2500); else if (now >= ai.waitUntil) { fixLights(room); ai.mode = 'idle'; ai.waitUntil = now + 800; } }
+      return;
+    }
     if (p.alive && ai.mode !== 'report') {
-      const b = room.bodies.find(b => Math.hypot(b.x - p.x, b.y - p.y) < VISION * 0.8);
+      const b = room.bodies.find(b => Math.hypot(b.x - p.x, b.y - p.y) < VISION * (room.lightsOut ? 0.4 : 0.8));
       if (b) { ai.mode = 'report'; ai.body = b; ai.reportAt = now + rand(500, 1600); botGo(p, b.x, b.y); }
     }
     if (ai.mode === 'report') {
@@ -332,12 +372,16 @@ function botTick(room, p, dt, now) {
   }
   // impostor bot
   const crew = alive(room).filter(q => q.role === 'crew');
+  if (!room.lightsOut && now >= room.sabReadyAt && ai.mode !== 'hunt' && Math.random() < dt / 12) sabotage(room, p);
   if (ai.mode === 'hunt') {
     const t = room.players.get(ai.target);
     const others = t ? crew.filter(q => q !== t && (Math.hypot(q.x - t.x, q.y - t.y) < 420 || Math.hypot(q.x - p.x, q.y - p.y) < 420)) : [];
     if (!t || !t.alive || others.length || Math.hypot(t.x - p.x, t.y - p.y) > 480 || now > ai.huntUntil) { ai.mode = 'idle'; ai.path = []; ai.waitUntil = now + rand(500, 1500); return; }
     if (Math.hypot(t.x - p.x, t.y - p.y) < KILL_RANGE * 0.8) {
-      if (doKill(room, p, t)) { ai.mode = 'walk'; ai.task = null; const far = ROOMS.filter(r => Math.hypot(r.x + r.w / 2 - p.x, r.y + r.h / 2 - p.y) > 700); const r = pick(far.length ? far : ROOMS); botGo(p, r.x + r.w / 2, r.y + r.h / 2); }
+      if (doKill(room, p, t)) {
+        const v = VENTS.map(v => [v, Math.hypot(v.x - p.x, v.y - p.y)]).sort((a, b) => a[1] - b[1])[0];
+        if (v[1] < 380 && Math.random() < 0.7) { ai.mode = 'tovent'; ai.vent = v[0]; botGo(p, v[0].x, v[0].y); return; }
+        ai.mode = 'walk'; ai.task = null; const far = ROOMS.filter(r => Math.hypot(r.x + r.w / 2 - p.x, r.y + r.h / 2 - p.y) > 700); const r = pick(far.length ? far : ROOMS); botGo(p, r.x + r.w / 2, r.y + r.h / 2); }
       return;
     }
     if (!ai.path.length || now > (ai.repath || 0)) { botGo(p, t.x, t.y); ai.repath = now + 400; }
@@ -347,9 +391,14 @@ function botTick(room, p, dt, now) {
   if (now >= p.killReadyAt) {
     for (const t of crew) {
       if (Math.hypot(t.x - p.x, t.y - p.y) > 320) continue;
-      const others = crew.filter(q => q !== t && (Math.hypot(q.x - t.x, q.y - t.y) < 450 || Math.hypot(q.x - p.x, q.y - p.y) < 450));
+      const near = room.lightsOut ? 260 : 450;
+      const others = crew.filter(q => q !== t && (Math.hypot(q.x - t.x, q.y - t.y) < near || Math.hypot(q.x - p.x, q.y - p.y) < near));
       if (!others.length) { ai.mode = 'hunt'; ai.target = t.id; ai.huntUntil = now + 7000; ai.path = []; return; }
     }
+  }
+  if (ai.mode === 'tovent') {
+    if (botMoveAlong(p, dt)) { const opts = VENTS.filter(v => v.g === ai.vent.g && v !== ai.vent); useVent(room, p, pick(opts).id); ai.mode = 'idle'; ai.waitUntil = now + rand(800, 2000); }
+    return;
   }
   if (ai.mode === 'walk') { if (botMoveAlong(p, dt)) { ai.mode = 'idle'; ai.waitUntil = now + rand(1500, 4500); } return; }
   if (now < ai.waitUntil) return;
@@ -410,7 +459,7 @@ setInterval(() => {
       for (const viewer of all) {
         if (viewer.bot || !viewer.ws) continue;
         const list = all.filter(q => q.alive || !viewer.alive).map(q => [q.id, Math.round(q.x), Math.round(q.y), q.flip ? 1 : 0, q.alive ? 1 : 0]);
-        send(viewer, { t: 'st', p: list, b: bodies, prog: room.total ? room.done / room.total : 0, kc: viewer.role === 'imp' ? Math.max(0, viewer.killReadyAt - now) : 0, em: viewer.emergency });
+        send(viewer, { t: 'st', p: list, b: bodies, prog: room.total ? room.done / room.total : 0, kc: viewer.role === 'imp' ? Math.max(0, viewer.killReadyAt - now) : 0, em: viewer.emergency, lo: room.lightsOut ? 1 : 0, sc: viewer.role === 'imp' ? (room.lightsOut ? 1 : Math.max(0, room.sabReadyAt - now)) : 0 });
       }
     } else if (room.phase === 'meeting') {
       for (const p of room.players.values()) if (p.bot) botMeeting(room, p, now);
@@ -434,11 +483,11 @@ wss.on('connection', ws => {
   ws.resetBudget = () => { budget = 0; };
   const fail = msg => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'error', msg }));
 
-  const enter = (r, name) => {
+  const enter = (r, name, hat) => {
     if (r.phase !== 'lobby') return fail('That room is in the middle of a game. Try again in a minute.');
     if (humans(r).length >= MAX_PLAYERS) return fail('That room is full.');
     // drop a bot seat if needed (bots only exist mid-game, so nothing to do here)
-    me = { id: nextId++, name: cleanName(name) || 'Player' + (Math.random() * 900 + 100 | 0), bot: false, ws, x: BUTTON.x, y: BUTTON.y, alive: true };
+    me = { id: nextId++, name: cleanName(name) || 'Player' + (Math.random() * 900 + 100 | 0), bot: false, ws, x: BUTTON.x, y: BUTTON.y, alive: true, hat: Math.max(0, Math.min(HATS - 1, num(hat) | 0)) };
     addPlayer(r, me); room = r;
     ws.send(JSON.stringify({ t: 'joined', you: me.id, code: r.code, quick: r.quick }));
     sendLobby(r);
@@ -450,15 +499,15 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (!me) {
-      if (m.t === 'create') enter(makeRoom(false), m.name);
+      if (m.t === 'create') enter(makeRoom(false), m.name, m.hat);
       else if (m.t === 'join') {
         const code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
         const r = rooms.get(code);
         if (!r) return fail(`No room with code ${code || '(empty)'}. Check the code and try again.`);
-        enter(r, m.name);
+        enter(r, m.name, m.hat);
       } else if (m.t === 'quick') {
         const r = [...rooms.values()].find(r => r.quick && r.phase === 'lobby' && humans(r).length < MAX_PLAYERS) || makeRoom(true);
-        enter(r, m.name);
+        enter(r, m.name, m.hat);
       }
       return;
     }
@@ -481,6 +530,14 @@ wss.on('connection', ws => {
         break;
       }
       case 'kill': doKill(room, me, room.players.get(m.id)); break;
+      case 'vent': useVent(room, me, num(m.to) | 0); break;
+      case 'sabotage': sabotage(room, me); break;
+      case 'fix':
+        if (room.phase === 'play' && me.alive && me.role === 'crew' && Math.hypot(FIX.x - me.x, FIX.y - me.y) < USE_RANGE + 40) fixLights(room);
+        break;
+      case 'hat':
+        if (room.phase === 'lobby') { me.hat = Math.max(0, Math.min(HATS - 1, num(m.hat) | 0)); sendLobby(room); }
+        break;
       case 'report': {
         if (room.phase !== 'play' || !me.alive) break;
         const b = room.bodies.find(b => Math.hypot(b.x - me.x, b.y - me.y) < REPORT_RANGE + 20);
