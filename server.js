@@ -13,6 +13,7 @@ const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
   if (u.pathname === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (/^\/salt-?run\/?$/i.test(u.pathname)) { res.writeHead(302, { location: '/games/saltrun.html' + u.search }); return res.end(); }
+  if (/^\/sabotage\/?$/i.test(u.pathname)) { res.writeHead(302, { location: '/games/sabotage.html' + u.search }); return res.end(); }
   const rel = u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname);
   const file = path.normalize(path.join(PUB, rel));
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }
@@ -23,7 +24,15 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+const crew = require('./crew-server');
+// route WebSocket upgrades: /ws for Salt Run, /ws-crew for Sabotage Station
+server.on('upgrade', (req, socket, head) => {
+  const p = new URL(req.url, 'http://localhost').pathname;
+  if (p === '/ws') wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+  else if (p === '/ws-crew') crew.wss.handleUpgrade(req, socket, head, ws => crew.wss.emit('connection', ws, req));
+  else socket.destroy();
+});
 const rooms = new Map();
 let nextId = 1;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

@@ -6,5 +6,7 @@ All Iştoot Studios browser games in one place, plus the 4-player online server 
 - `/games/<name>.html` : each game
 - `/salt-run` : shortcut to Salt Run online
 - `/ws` : WebSocket server for Salt Run rooms (up to 4 players)
+- `/sabotage` : shortcut to Sabotage Station (crew vs impostor, up to 10 players, bots fill empty seats)
+- `/ws-crew` : WebSocket server for Sabotage Station rooms (`crew-server.js`)
 
 Run locally: `npm install && npm start`, then open http://localhost:10000
