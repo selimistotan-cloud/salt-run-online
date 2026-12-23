@@ -68,6 +68,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 .lobby #code{text-transform:uppercase;letter-spacing:.2em;text-align:center}
 .card .lobby button{padding:12px 10px;font-size:17px}
 .card .lobby .ghost{background:#ffffff22;color:#fff;box-shadow:none}
+.card .lobby .diff button{background:#ffffff1a;color:#fff;box-shadow:none;font-size:15px;padding:10px}.card .lobby .diff button.on{background:var(--gold);color:#1b1420}
 .card .lobby .blue{background:#2ec4d6;box-shadow:0 5px 0 #13808c}
 #net{min-height:20px;font:700 14px Rubik;color:#ffcf7a;margin:0}
 #tr #view,#tr #inv{position:static;margin:6px 0 0 auto}#tr #view{display:block}
@@ -197,7 +198,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
       <li>Hunt for 20 hidden <b style="color:#ffd75a">golden salt shakers</b> to unlock car paints and outfits.</li>
       <li>Quick back-to-back deliveries build a cash <b>streak</b>.</li>
       <li>On a phone, steer and walk with the joystick. Gamepads work too: left stick, RT gas, LT brake, A drift, B nitro, Y get out.</li>
-      <li>Lose the cops for a while to drop stars. At 3★ a helicopter joins, at 4★ roadblocks go up.</li>
+      <li>Lose the cops for a while to drop stars. On Easy a helicopter joins at 4★ and roadblocks at 5★ (Hard: 3★ and 4★).</li>
       <li><b style="color:#3fd8e8">Spray N Pray</b> garages fix your car and clear your stars for $150, if no cop can see you go in.</li>
       <li>Crash too much and the car is wasted.</li>
       <li>Online: heat is contagious. Get near a crew member the cops are chasing and they'll chase you too, and if one of you gets busted, everyone close by goes down with them. Ram a rival carrying product to steal it.</li>
@@ -208,6 +209,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
       <div class="row"><button id="qm" disabled>Quick match</button><button id="mk" class="blue" disabled>Create room</button></div>
       <div class="row"><input id="code" maxlength="4" placeholder="CODE" aria-label="Room code"><button id="jn" class="ghost" disabled>Join room</button></div>
       <button id="play" class="ghost" disabled>Loading city…</button>
+      <div class="row diff" id="diffRow" role="group" aria-label="Difficulty"><button type="button" data-diff="easy">Easy</button><button type="button" data-diff="hard">Hard</button></div>
       <p id="net" role="status"></p>
     </div>
   </div>
@@ -233,6 +235,11 @@ const T=THREE;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+// difficulty: Easy is the default; Hard keeps the old, tougher tuning
+const DIFFS={
+  easy:{id:'easy',carMax:390,copBase:1,copPer:1,copMax:255,copStep:16,spot:230,cool:6,heliAt:4,rbAt:5,bustDist:52,bustSpeed:45,bustTime:3.2,dmg:.35,evap:20,custBase:45,custDiv:26,custMin:600,streakWin:45,walk:80,run:165,civs:16,knock:170,assist:true},
+  hard:{id:'hard',carMax:440,copBase:2,copPer:2,copMax:330,copStep:26,spot:360,cool:9,heliAt:3,rbAt:4,bustDist:62,bustSpeed:110,bustTime:1.6,dmg:1,evap:40,custBase:22,custDiv:40,custMin:900,streakWin:30,walk:60,run:135,civs:24,knock:70,assist:false}};
+let D=DIFFS.easy;try{D=DIFFS[localStorage.getItem('saltrun-diff')]||DIFFS.easy}catch(e){}
 let seed=4242;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const pick=a=>a[rnd()*a.length|0];
 
@@ -650,7 +657,7 @@ let S,best=0,running=false,last=0,shake=0,playerMesh=null,fp=false,lastZone='',l
 const pools={cop:[],civ:[],van:[]};
 const keys={up:0,down:0,left:0,right:0,hb:0,nos:0},pad={},joy={x:0,y:0,mag:0,active:0},padJ={x:0,y:0,mag:0,active:0};
 const K=n=>keys[n]||pad[n],jv=()=>joy.active?joy:padJ,tgt=()=>S.mode==='foot'?(S.inBase?BASEMAP[S.inBase].doorObj:S.me):S.p;
-function newCar(x,y,a,kind){const cop=kind==='cop',civ=kind==='civ';return{x,y,a,vx:0,vy:0,f:0,l:0,yaw:0,st:0,kind,cop,civ,acc:cop?480:civ?260:600,brake:950,max:cop?330:civ?150:440,turn:cop?2.8:civ?2.2:2.9,stuck:0,rev:0,wp:null,prev:null,spin:0,daze:0}}
+function newCar(x,y,a,kind){const cop=kind==='cop',civ=kind==='civ';return{x,y,a,vx:0,vy:0,f:0,l:0,yaw:0,st:0,kind,cop,civ,acc:cop?480:civ?260:600,brake:950,max:cop?330:civ?150:D.carMax,turn:cop?2.8:civ?2.2:3.05,stuck:0,rev:0,wp:null,prev:null,spin:0,daze:0}}
 function freeMesh(c){c.mesh.visible=false;pools[c.mk].push(c.mesh)}
 function getMesh(mk){const m=pools[mk].pop()||carMesh(mk==='cop'?'cop':mk==='van'?'van':'civ');m.visible=true;return m}
 function reset(){
@@ -665,7 +672,7 @@ function reset(){
   if(!playerMesh)playerMesh=carMesh('player');
   S.p.mesh=playerMesh;applyCarSkin(playerMesh,C.car);applyFit(me,C.fit);S.rc=[];clearSkids();closeMenu();
   for(let k=0;k<2;k++)spawnCop(true);
-  for(let k=0;k<(TOUCH?14:24);k++)spawnCiv(true);
+  for(let k=0;k<(TOUCH?Math.round(D.civs*.6):D.civs);k++)spawnCiv(true);
   if(!S.peds.length)for(let k=0;k<(TOUCH?14:24);k++)S.peds.push({mesh:humanMesh(pick(shirtMs))});
   S.peds.forEach(p=>{placePed(p,true);p.mesh.visible=true});
   heli.visible=spot.visible=false;lastZone='';me.visible=bagProp.visible=false;$('skip').style.display='none';$('hud').classList.remove('cine');$('banner').style.opacity=0;
@@ -713,8 +720,8 @@ function newCustomer(o={}){
     const s=rnd()*4|0,tx=b.x0+30+rnd()*(b.w-60),ty=b.y0+30+rnd()*(b.h-60);
     const pt=s===0?{x:tx,y:b.y0-22}:s===1?{x:tx,y:b.y0+b.h+22}:s===2?{x:b.x0-22,y:ty}:{x:b.x0+b.w+22,y:ty};
     if(pt.x<MINX+30||pt.x>MAXX-30||pt.y<MINY+30||pt.y>MAXY-30)continue;
-    const d=Math.hypot(pt.x-tgt().x,pt.y-tgt().y);if(d<(o.zone?500:900))continue;
-    pt.name=o.name||pick(names);pt.q=pick(quips);pt.want=o.want||(rnd()<.55?pick(FXK):null);pt.time=Math.round(20+d/42);pt.zone=zoneName(pt.x,pt.y);
+    const d=Math.hypot(pt.x-tgt().x,pt.y-tgt().y);if(d<(o.zone?500:D.custMin))continue;
+    pt.name=o.name||pick(names);pt.q=pick(quips);pt.want=o.want||(rnd()<.55?pick(FXK):null);pt.time=Math.round(D.custBase+d/D.custDiv);pt.zone=zoneName(pt.x,pt.y);
     S.cust=pt;setShirt(customer,pick(shirtMs));
     say(`📱 <b>${esc(pt.name)}</b>${pt.want?`: "Got anything <b>${pt.want}</b>?"`:` needs salt (${esc(pt.q)}).`} Meet in <b>${esc(pt.zone)}</b>.`);return;
   }
@@ -732,7 +739,8 @@ function drive(c,thr,steer,hb,dt,boost){
   f*=Math.pow(.8,dt);
   l*=Math.pow(hb?.5:.002,dt);
   if(hb)f*=Math.pow(.72,dt);
-  const sp=Math.abs(f),g=clamp(f/110,-1,1)*(1-.42*clamp(sp/c.max,0,1.3));
+  // the player's car turns properly even when slow (easy to get out of tight spots)
+  const sp=Math.abs(f),g=c.kind==='player'?Math.sign(f)*Math.min(1,sp/38)*(1-.36*clamp(sp/c.max,0,1.3)):clamp(f/110,-1,1)*(1-.42*clamp(sp/c.max,0,1.3));
   c.yaw=lerp(c.yaw,steer*c.turn*g*(hb?1.45:1),1-Math.exp(-dt*9));
   c.a+=c.yaw*dt;
   if(hb&&sp>140)l+=c.yaw*sp*.35*dt;
@@ -760,7 +768,9 @@ function collideWorld(c){
         const d=Math.sqrt(d2),nx=dx/d,ny=dy/d;
         c.x=cx+nx*rad;c.y=cy+ny*rad;
         const vn=c.vx*nx+c.vy*ny;
-        if(vn<0){c.vx-=vn*nx*1.3;c.vy-=vn*ny*1.3;c.vx*=.93;c.vy*=.93;imp=Math.max(imp,-vn)}
+        if(vn<0){if(c.cop||c.civ){c.vx-=vn*nx*1.3;c.vy-=vn*ny*1.3;c.vx*=.93;c.vy*=.93}
+          else{c.vx-=vn*nx*1.06;c.vy-=vn*ny*1.06;if(c.kind==='player'){const ta=Math.atan2(nx,-ny),da=wrap(ta-c.a),db=wrap(ta+Math.PI-c.a),dd=Math.abs(da)<Math.abs(db)?da:db;if(Math.abs(dd)<1.2)c.a+=dd*.18}}
+          imp=Math.max(imp,-vn)}
       }
     }
   }
@@ -775,7 +785,7 @@ function carHits(){
       A.x-=nx*o;A.y-=ny*o;C.x+=nx*o;C.y+=ny*o;
       const rv=(C.vx-A.vx)*nx+(C.vy-A.vy)*ny;
       if(rv<0){const j=-rv*.75;A.vx-=j*nx;A.vy-=j*ny;C.vx+=j*nx;C.vy+=j*ny;
-        if(A===S.p){if(j>140){S.hp-=(j-140)*.05;shake=Math.min(6,j/60)}if(C.civ)C.daze=2;if(C.rcar&&j>120&&C.bags>0&&NET.stealCd<=0){NET.stealCd=2.5;netSend({t:'steal',to:C.rcar})}}
+        if(A===S.p){if(j>140){S.hp-=(j-140)*.05*D.dmg;shake=Math.min(6,j/60)}if(C.civ)C.daze=2;if(C.rcar&&j>120&&C.bags>0&&NET.stealCd<=0){NET.stealCd=2.5;netSend({t:'steal',to:C.rcar})}}
         if(C.civ&&A.cop)C.daze=2;
       }
     }
@@ -805,7 +815,7 @@ function copAI(c,dt){
     tx=X[c.wp.i];ty=Y[c.wp.j];
   }
   let[steer,diff]=steerTo(c,tx,ty),thr=Math.abs(diff)>1.9?.35:1;
-  c.max=chase?330+S.wanted*26:160;
+  c.max=chase?D.copMax+S.wanted*D.copStep:160;
   if(Math.abs(c.f)<25)c.stuck+=dt;else c.stuck=0;
   if(c.stuck>.9){c.rev=.8;c.stuck=0}
   if(c.rev>0){c.rev-=dt;thr=-1;steer=-steer}
@@ -849,10 +859,15 @@ function update(dt){
       if(STEER==='stick'){const ax=Math.abs(J.x);if(ax>.08)sIn=Math.sign(J.x)*Math.min(1,Math.pow((ax-.08)/.82,1.4))}
       if(!thr)thr=J.y<-.2?clamp((-J.y-.2)/.6,0,1):J.y>.4?-clamp((J.y-.4)/.5,0,1):0}
     if(STEER==='tilt'&&TILT.on&&!keys.left&&!keys.right){const v=TILT.v,av=Math.abs(v);sIn=av<2.5?0:Math.sign(v)*Math.min(1,Math.pow((av-2.5)/20,1.25))}
-    p.st=lerp(p.st,sIn,1-Math.exp(-dt*(TOUCH?(sIn?10:13):(sIn?7:11))));
+    p.st=lerp(p.st,sIn,1-Math.exp(-dt*(TOUCH?(sIn?10:13):(sIn?9:13))));
     boost=!!K('nos')&&S.nos>0&&thr>0;
     const imp=drive(p,thr,p.st,K('hb'),dt,boost);skid(p);
-    if(imp>170){S.hp-=(imp-170)*.06;shake=Math.min(8,imp/45)}
+    if(imp>170){S.hp-=(imp-170)*.06*D.dmg;shake=Math.min(8,imp/45)}
+    // road assist: gently lines the car up with the street when you're not steering
+    if(D.assist&&!sIn&&!K('hb')&&Math.abs(p.f)>60){const ax=Math.round(p.a/(Math.PI/2))*(Math.PI/2),df=wrap(ax-p.a);if(Math.abs(df)<.3)p.a+=df*Math.min(1,dt*2.4)}
+    // stuck against something while pressing gas? pop back onto the road
+    if(thr!==0&&Math.abs(p.f)<18&&imp>0)S.stuckT=(S.stuckT||0)+dt;else S.stuckT=Math.max(0,(S.stuckT||0)-dt*.5);
+    if(S.stuckT>1.4){S.stuckT=0;unstick()}
   }
   p.boost=boost;S.nos=clamp(S.nos+(boost?-.32:.05)*dt,0,1);
   if(foot){updateFoot(dt,J);S.life=Math.min(100,S.life+1.2*dt)}
@@ -860,7 +875,7 @@ function update(dt){
 
   let anySees=false;
   for(const c of S.cops){if(copAI(c,dt)&&!S.inBase)anySees=true;
-    if(!S.inBase&&S.wanted===0&&S.bags>0&&c.sees&&Math.hypot(P.x-c.x,P.y-c.y)<360){S.wanted=1;S.cool=0;say('🚨 A cop spotted your "salt"! Lose them.')}
+    if(!S.inBase&&S.wanted===0&&S.bags>0&&c.sees&&Math.hypot(P.x-c.x,P.y-c.y)<D.spot){S.wanted=1;S.cool=0;say('🚨 A cop spotted your "salt"! Lose them.')}
   }
   S.rc=NET.on?remoteBodies():[];
   for(const c of S.civs)civAI(c,dt,t);
@@ -882,29 +897,29 @@ function update(dt){
 
   // helicopter
   const H=S.heli;
-  if(S.wanted>=3){if(!H.on){H.on=1;H.x=P.x-600;H.y=P.y-600;say('🚁 Police chopper inbound!')}
+  if(S.wanted>=D.heliAt){if(!H.on){H.on=1;H.x=P.x-600;H.y=P.y-600;say('🚁 Police chopper inbound!')}
     const hx=P.x+P.vx*.6-H.x,hy=P.y+P.vy*.6-H.y,hd=Math.hypot(hx,hy),hs=Math.min(hd*1.2,300);
     if(hd>1){H.x+=hx/hd*hs*dt;H.y+=hy/hd*hs*dt}
     if(!S.inBase&&Math.hypot(P.x-H.x,P.y-H.y)<75)anySees=true;
   }else H.on=0;
   if(S.wanted>0){
-    if(anySees)S.cool=0;else{S.cool+=dt;if(S.cool>9){S.wanted--;S.cool=0;say(S.wanted?'They\'re losing you…':'You lost them. Act natural.')}}
+    if(anySees)S.cool=0;else{S.cool+=dt;if(S.cool>D.cool){S.wanted--;S.cool=0;say(S.wanted?'They\'re losing you…':'You lost them. Act natural.')}}
   }
-  if(S.wanted>=4){S.rbT-=dt;if(S.rbT<=0){S.rbT=13;roadblock()}}
-  const active=S.cops.filter(c=>!c.parked),want=Math.min(12,2+S.wanted*2);
+  if(S.wanted>=D.rbAt){S.rbT-=dt;if(S.rbT<=0){S.rbT=13;roadblock()}}
+  const active=S.cops.filter(c=>!c.parked),want=Math.min(12,D.copBase+S.wanted*D.copPer);
   S.spawnT-=dt;
   if(active.length<want&&S.spawnT<=0){spawnCop(false);S.spawnT=1.3}
   if(active.length>want){const c=active.find(c=>Math.hypot(c.x-P.x,c.y-P.y)>950);if(c){S.cops.splice(S.cops.indexOf(c),1);freeMesh(c)}}
   for(let k=S.cops.length-1;k>=0;k--){const c=S.cops[k];if(c.parked&&c.life<=0&&Math.hypot(c.x-P.x,c.y-P.y)>600){S.cops.splice(k,1);freeMesh(c)}}
   for(let k=S.civs.length-1;k>=0;k--){const c=S.civs[k],d=Math.hypot(c.x-P.x,c.y-P.y);if(d>1500||(Math.abs(c.f)<5&&(c.idle=(c.idle||0)+dt)>12&&d>500)){S.civs.splice(k,1);freeMesh(c)}else if(Math.abs(c.f)>=5)c.idle=0}
-  if(S.civs.length<(TOUCH?14:24))spawnCiv(false);
+  if(S.civs.length<(TOUCH?Math.round(D.civs*.6):D.civs))spawnCiv(false);
 
   // crew heat: cops chasing a nearby crew member chase you too
   if(NET.on&&!S.inBase){NET.heatT=(NET.heatT||0)-dt;for(const r of NET.remotes.values()){const s2=r.cur;if(!s2||s2.ib||!s2.w)continue;const rx=s2.md===1?s2.mx:s2.x,ry=s2.md===1?s2.my:s2.y;
     if(Math.hypot(rx-P.x,ry-P.y)<240){if(S.wanted<s2.w){S.wanted=s2.w;if(NET.heatT<=0){NET.heatT=6;say(`You're rolling with ${rname(r.id)}. The cops want <b>both</b> of you now!`)}}S.cool=0}}}
   // busted / wasted
-  const close=S.wanted>0&&S.cops.some(c=>Math.hypot(c.x-P.x,c.y-P.y)<(foot?80:62));
-  if(close&&!S.inBase&&(foot||spd<110))S.bust+=dt/(foot?1.3:1.6);else S.bust-=dt*.6;
+  const close=S.wanted>0&&S.cops.some(c=>Math.hypot(c.x-P.x,c.y-P.y)<(foot?D.bustDist+16:D.bustDist));
+  if(close&&!S.inBase&&(foot?spd<D.run*.55:spd<D.bustSpeed))S.bust+=dt/(D.bustTime*(foot?.85:1));else S.bust-=dt*.8;
   S.bust=clamp(S.bust,0,1);
   if(S.bust>=1)return end('BUSTED',foot?'They cuffed you on the sidewalk. The salt is "evidence" now.':'They boxed you in. The salt has been seized as "evidence".');
   if(!foot&&S.hp<=0){S.hp=0;for(let k=0;k<12;k++)puff(p.x+(Math.random()-.5)*30,10+Math.random()*20,p.y+(Math.random()-.5)*30,k%2?'#ff7a1a':'#ffd040',90,true);return end('WASTED','Your ride turned into a fireball. The salt is now very, very roasted.')}
@@ -922,7 +937,7 @@ function update(dt){
   const cu=S.cust;
   if(cu){
     cu.time-=dt;
-    if(!S.inBase&&Math.hypot(P.x-cu.x,P.y-cu.y)<(foot?32:60)&&S.bags>0){deliver(cu);return}
+    if(!S.inBase&&Math.hypot(P.x-cu.x,P.y-cu.y)<(foot?46:84)&&S.bags>0){deliver(cu);return}
     else if(cu.time<=0){say(`${esc(cu.name)} sobered up and left. Lost the sale.`);S.cust=null;S.streak=0;mEvent('expire',{name:cu.name});if(S.bags>0)newCustomer()}
   }else if(S.bags>0)newCustomer();
   if(S.msgT>0){S.msgT-=dt;if(S.msgT<=0)$('help').style.opacity=0}
@@ -943,13 +958,13 @@ function updateFoot(dt,J){
     const tr=(K('right')?1:0)-(K('left')?1:0);m.a+=tr*3.4*dt;
     const f=(K('up')?1:0)-(K('down')?.6:0);mx=Math.cos(m.a)*f;my=Math.sin(m.a)*f;mag=Math.abs(f);
   }
-  const sp=(run?130:55)*mag,k=1-Math.exp(-dt*10);
+  const sp=(run?D.run:D.walk)*mag,k=1-Math.exp(-dt*10);
   m.vx=lerp(m.vx,mx*sp,k);m.vy=lerp(m.vy,my*sp,k);
   m.x+=m.vx*dt;m.y+=m.vy*dt;collideWorld(m);
   const v=Math.hypot(m.vx,m.vy);m.ph+=v*dt*.16;m.run=v>90;m.moving=v>8;
   for(const c of[S.p,...S.cops,...S.civs,...(S.rc||[])]){const dx=m.x-c.x,dy=m.y-c.y;if(Math.abs(dx)>30||Math.abs(dy)>30)continue;
     const d=Math.hypot(dx,dy)||1,cs=Math.hypot(c.vx,c.vy);
-    if(d<22){if(cs>60){m.down=1.6;m.vx=dx/d*cs*.7+c.vx*.3;m.vy=dy/d*cs*.7+c.vy*.3;m.a=Math.atan2(-dy,-dx);S.life-=cs*.12;shake=5;say('Ouch! Watch the traffic.')}
+    if(d<22){if(cs>D.knock){m.down=1.6;m.vx=dx/d*cs*.7+c.vx*.3;m.vy=dy/d*cs*.7+c.vy*.3;m.a=Math.atan2(-dy,-dx);S.life-=cs*.12;shake=5;say('Ouch! Watch the traffic.')}
       else{m.x+=dx/d*(22-d);m.y+=dy/d*(22-d)}}}
 }
 function toggleCar(){
@@ -964,9 +979,18 @@ function toggleCar(){
     else say('Walk back to your car to get in. It\'s the white square on the radar.');
   }
 }
+function unstick(){if(!S)return;const p=S.p;let best=null,bd=1e9;
+  for(let i=0;i<=NB;i++){const d=Math.abs(p.x-X[i]);if(d<bd){bd=d;best={v:1,i}}}
+  for(let j=0;j<=NB;j++){const d=Math.abs(p.y-Y[j]);if(d<bd){bd=d;best={v:0,j}}}
+  p.x=clamp(p.x,MINX+30,MAXX-30);p.y=clamp(p.y,MINY+30,MAXY-30);
+  if(best.v){const dir=Math.sin(p.a)>=0?1:-1;p.x=X[best.i]-dir*RW[best.i]/4;p.a=dir>0?Math.PI/2:-Math.PI/2}
+  else{const dir=Math.cos(p.a)>=0?1:-1;p.y=Y[best.j]+dir*RW[best.j]/4;p.a=dir>0?0:Math.PI}
+  p.vx=p.vy=p.f=p.l=p.yaw=0;S.camInit=0;say('Unstuck! Back on the road.')}
+function setDiff(id){D=DIFFS[id]||DIFFS.easy;try{localStorage.setItem('saltrun-diff',D.id)}catch(e){}if(S&&S.p)S.p.max=D.carMax;
+  document.querySelectorAll('#diffRow button').forEach(b=>b.classList.toggle('on',b.dataset.diff===D.id))}
 function updTouch(){$('touch').classList.toggle('foot',S.mode==='foot');$('entB').textContent=S.mode==='foot'?'ENTER':'EXIT'}
 function deliver(cu){
-  const t=S.t;S.streak=t-S.lastDel<30?S.streak+1:1;S.lastDel=t;
+  const t=S.t;S.streak=t-S.lastDel<D.streakWin?S.streak+1:1;S.lastDel=t;
   let k=-1,bv=-1;C.inv.forEach((pr,i)=>{const sc=(cu.want&&pr.fx.includes(cu.want)?10000:0)+pr.v;if(sc>bv){bv=sc;k=i}});
   const pr=C.inv.splice(k,1)[0],match=!!(cu.want&&pr.fx.includes(cu.want));
   const mult=1+.25*(S.streak-1),pay=Math.round((pr.v*(match?1.5:1)+Math.max(0,cu.time)*3+S.wanted*40)*mult);
@@ -1023,7 +1047,8 @@ const EFFECTS={
   Hyper:{m:1.8,ing:'Energy Drink',price:25,c:'#3ad0ff'},
   Pure:{m:2.2,lab:1,c:'#bff6ff'},
 };
-const FXK=Object.keys(EFFECTS).filter(f=>!EFFECTS[f].lab),EVAP=40,CAP=10,BRINE_PRICE=10;
+const FXK=Object.keys(EFFECTS).filter(f=>!EFFECTS[f].lab),EVAP=40,CAP=15,BRINE_PRICE=10;
+const evapOf=B=>B&&B.sub?D.evap/2:D.evap;
 const prodVal=fx=>Math.round(60*fx.reduce((a,f)=>a*EFFECTS[f].m,1));
 const prodName=fx=>fx.length?fx.join(' ')+' Salt':'Plain Salt';
 const fxTags=fx=>fx.map(f=>`<span class="fx" style="background:${EFFECTS[f].c}">${f}</span>`).join('');
@@ -1055,10 +1080,11 @@ for(const q of SHAKERS){const g=new T.Group();const b=new T.Mesh(shakerGeo,goldM
 
 // ---- career save ----
 const SAVE_KEY='saltrun-save-v2';
-const DEF_CAREER=()=>({cash:150,brine:2,raw:0,ing:{},inv:[],owned:['motel'],trays:{},unl:['c0','c1','f0','f1'],car:0,fit:0,shk:[],mi:0,deliv:0});
+const DEF_CAREER=()=>({cash:200,brine:5,raw:0,ing:{},inv:[{fx:[],v:60},{fx:[],v:60}],owned:['motel'],trays:{},unl:['c0','c1','f0','f1'],car:0,fit:0,shk:[],mi:0,deliv:0});
 let C=DEF_CAREER();
 function loadCareer(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');C=Object.assign(DEF_CAREER(),d||{})}catch(e){C=DEF_CAREER()}
   if(!Array.isArray(C.inv))C.inv=[];C.inv=C.inv.filter(p=>p&&Array.isArray(p.fx)).slice(0,CAP);
+  while(C.raw>0&&C.inv.length<CAP){C.inv.push({fx:[],v:60});C.raw--}
   S.cash=C.cash;S.deliv=C.deliv;
   Object.defineProperty(S,'bags',{configurable:true,get(){return C.inv.length},set(v){while(C.inv.length>Math.max(0,v))C.inv.pop();while(C.inv.length<Math.min(v,CAP))C.inv.push({fx:[],v:60})}});
 }
@@ -1109,14 +1135,14 @@ BASES.forEach((B,k)=>{
 });
 function syncTrays(){for(const B of BASES){const I=INT[B.id],st=C.trays[B.id]||(C.trays[B.id]=[]);I.trays.forEach((t,k)=>{st[k]=st[k]||{s:'empty',t:0};t.st=st[k]})}}
 function trayLook(t,ev=EVAP){const st=t.st;if(st.s==='empty'){t.top.material.color.set(trayMatE);t.mound.visible=false}else if(st.s==='evap'){t.top.material.color.set('#3a7ac8').lerp(new T.Color('#e8eef5'),st.t/ev);t.mound.visible=false}else{t.top.material.color.set('#f4f6f8');t.mound.visible=true}}
-function tickProduction(dt){for(const B of BASES){if(!owns(B))continue;const ev=B.evap||EVAP;for(const t of INT[B.id].trays){const st=t.st;if(st&&st.s==='evap'){st.t+=dt;if(st.t>=ev){st.s='ready';st.t=ev;if(S.inBase!==B.id)say(`A tray at your <b>${B.name}</b> is ready to harvest.`)}}}}}
+function tickProduction(dt){for(const B of BASES){if(!owns(B))continue;const ev=evapOf(B);for(const t of INT[B.id].trays){const st=t.st;if(st&&st.s==='evap'){st.t+=dt;if(st.t>=ev){st.s='ready';st.t=ev;if(S.inBase!==B.id)say(`A tray at your <b>${B.name}</b> is ready to harvest.`)}}}}}
 function useTray(t){const st=t.st;
-  if(st.s==='empty'){if(C.brine<1){say('You need brine. Buy jugs at the <b>Salt Shack</b> (purple beam).');return}C.brine--;st.s='evap';st.t=0;say(`Brine poured. Salt will be ready in ${BASEMAP[S.inBase]?.evap||EVAP}s.`);mEvent('fill');saveCareer()}
-  else if(st.s==='ready'){st.s='empty';st.t=0;C.raw+=3;say('Harvested <b>3 raw salt</b>. Take it to the mixing station.');mEvent('harvest');saveCareer()}}
+  if(st.s==='empty'){if(C.brine<1){say('You need brine. Buy jugs at the <b>Salt Shack</b> (purple beam).');return}C.brine--;st.s='evap';st.t=0;say(`Brine poured. Salt will be ready in ${evapOf(BASEMAP[S.inBase])}s.`);mEvent('fill');saveCareer()}
+  else if(st.s==='ready'){const room=CAP-C.inv.length;if(room<=0){say(`Your bag is full (${CAP}). Sell some salt first.`);return}const n=Math.min(3,room);st.s='empty';st.t=0;for(let k=0;k<n;k++)C.inv.push({fx:[],v:60});say(`Harvested <b>${n} bags of Plain Salt</b>. Sell them like that, or flavour them at the mixing station.`);mEvent('harvest');saveCareer()}}
 function enterBase(B){const I=INT[B.id],from=S.inBase;S.inBase=B.id;Object.assign(S.me,{x:I.exit.x,y:I.exit.y-14,vx:0,vy:0,a:-Math.PI/2,down:0});S.camA=-Math.PI/2;S.camInit=0;if(from==='lab'&&I.stairs){S.me.x=I.stairs.x;S.me.y=I.stairs.y+30}say(B.sub?'Down in the <b>Salt Lab</b>. Trays here dry twice as fast, and the crystallizer makes Pure Salt.':`Inside your <b>${B.name}</b>. Cops can't follow you in here.`);mEvent('enter',{id:B.id})}
 function leaveBase(){const B=BASEMAP[S.inBase];S.inBase=null;Object.assign(S.me,{x:B.door.x,y:B.door.y-4,vx:0,vy:0,a:Math.PI/2});S.camA=Math.PI/2;S.camInit=0}
-function crystallize(){if(C.raw<2){say('The crystallizer needs <b>2 raw salt</b>.');return}if(C.inv.length>=CAP){say(`You can only carry ${CAP} products.`);return}
-  C.raw-=2;C.inv.push({fx:['Pure'],v:prodVal(['Pure'])});const I=INT.lab;I.cryst.spin=1.5;say(`Crystallized <b>Pure Salt</b> worth ~$${prodVal(['Pure'])}. You can still mix one ingredient into it.`);mEvent('mix',{fx:['Pure']});saveCareer()}
+function crystallize(){if(C.inv.filter(p=>!p.fx.length).length<2){say('The crystallizer needs <b>2 bags of Plain Salt</b>. Harvest a tray first.');return}
+  for(let k=0;k<2;k++)C.inv.splice(C.inv.findIndex(p=>!p.fx.length),1);C.inv.push({fx:['Pure'],v:prodVal(['Pure'])});const I=INT.lab;I.cryst.spin=1.5;say(`Crystallized <b>Pure Salt</b> worth ~$${prodVal(['Pure'])}. You can still mix one ingredient into it.`);mEvent('mix',{fx:['Pure']});saveCareer()}
 const sniffLines=['Smooth. Very smooth. 8/10.','Whoa. That\'s a lot of sodium. 9/10.','Tastes like the ocean called. 7/10.','My eyes are watering in a good way. 10/10.','Hmm. Needs more glitter. 6/10.'];
 function sniffTest(){if(S.sniffT>0)return;const best=C.inv.reduce((a,p)=>!a||p.v>a.v?p:a,null);S.sniffT=2.6;S.sniffSaid=0;S.sniffMsg=best?`Sniff test on <b>${prodName(best.fx)}</b>: "${pick(sniffLines)}"`:'You sniff the empty bench. Smells like ambition. Make some product first.'}
 function collectShakers(){if(S.inBase)return;const P=tgt();for(const q of SHAKERS){if(C.shk.includes(q.id))continue;if(Math.abs(q.x-P.x)<26&&Math.abs(q.y-P.y)<26){
@@ -1130,15 +1156,15 @@ function findAct(){
   const P=foot?S.me:S.p;let best=null,bd=1e9;
   const add=(x,y,r,label,fn)=>{const d=Math.hypot(P.x-x,P.y-y);if(d<r&&d<bd){bd=d;best={label,fn}}};
   if(S.inBase){const I=INT[S.inBase];
-    if(I.base.sub)add(I.exit.x,I.exit.y,30,'Go upstairs',()=>enterBase(BASEMAP[I.base.sub]));else add(I.exit.x,I.exit.y,30,'Leave '+I.base.name,leaveBase);
-    if(I.stairs&&!I.base.sub){const L=BASEMAP.lab;add(I.stairs.x,I.stairs.y,32,owns(L)?'Go down to the Salt Lab':`Build a basement Salt Lab · $${L.price}`,()=>owns(L)?enterBase(L):openBuy(L))}
-    if(I.cryst)add(I.cryst.x,I.cryst.y,30,`Crystallize 2 raw salt → Pure Salt ($${prodVal(['Pure'])})`,crystallize);
-    if(I.sniff)add(I.sniff.x,I.sniff.y,28,'Sniff-test your product',sniffTest);
-    for(const t of I.trays){const st=t.st;add(t.x,t.y,30,st.s==='empty'?`Fill tray with brine (${C.brine} jugs)`:st.s==='evap'?`Evaporating… ${Math.ceil((I.base.evap||EVAP)-st.t)}s left`:'Harvest salt',st.s==='evap'?null:()=>useTray(t))}
-    for(const m of I.mixers)add(m.x,m.y,30,'Use mixing station',()=>openMixer());
+    if(I.base.sub)add(I.exit.x,I.exit.y,40,'Go upstairs',()=>enterBase(BASEMAP[I.base.sub]));else add(I.exit.x,I.exit.y,40,'Leave '+I.base.name,leaveBase);
+    if(I.stairs&&!I.base.sub){const L=BASEMAP.lab;add(I.stairs.x,I.stairs.y,44,owns(L)?'Go down to the Salt Lab':`Build a basement Salt Lab · $${L.price}`,()=>owns(L)?enterBase(L):openBuy(L))}
+    if(I.cryst)add(I.cryst.x,I.cryst.y,42,`Crystallize 2 Plain Salt → Pure Salt ($${prodVal(['Pure'])})`,crystallize);
+    if(I.sniff)add(I.sniff.x,I.sniff.y,42,'Sniff-test your product',sniffTest);
+    for(const t of I.trays){const st=t.st;add(t.x,t.y,38,st.s==='empty'?`Fill tray with brine (${C.brine} jugs)`:st.s==='evap'?`Evaporating… ${Math.ceil(evapOf(I.base)-st.t)}s left`:'Harvest salt',st.s==='evap'?null:()=>useTray(t))}
+    for(const m of I.mixers)add(m.x,m.y,42,'Use mixing station',()=>openMixer());
   }else{
-    if(foot||Math.hypot(P.vx,P.vy)<40)add(shackPt.x,shackPt.y,62,'Shop at the Salt Shack',openShop);
-    if(foot)for(const B of CITY_BASES)add(B.door.x,B.door.y,36,owns(B)?'Enter '+B.name:`Buy ${B.name} · $${B.price.toLocaleString()}`,()=>owns(B)?enterBase(B):openBuy(B));
+    if(foot||Math.hypot(P.vx,P.vy)<40)add(shackPt.x,shackPt.y,85,'Shop at the Salt Shack',openShop);
+    if(foot)for(const B of CITY_BASES)add(B.door.x,B.door.y,52,owns(B)?'Enter '+B.name:`Buy ${B.name} · $${B.price.toLocaleString()}`,()=>owns(B)?enterBase(B):openBuy(B));
   }
   return best;
 }
@@ -1155,20 +1181,17 @@ function shopBody(){
 }
 function openShop(){openMenu('shop','Salt Shack',shopBody())}
 function openBuy(B){openMenu('buy',B.name,`<p>${B.sub?'A secret lab under your house: a crystallizer for Pure Salt, a sniff-test bench, and fast-drying trays. ':''}${B.trays} evaporation trays · ${B.mix} mixing station${B.mix>1?'s':''} · a hideout cops can't enter.</p><p>Price: <b>$${B.price.toLocaleString()}</b> · you have $${Math.round(S.cash).toLocaleString()}</p><button class="act" data-a="prop" data-v="${B.id}" ${S.cash<B.price?'disabled':''}>Buy the ${B.name}</button>`)}
+function mixPick(f){let k=C.inv.findIndex(p=>!p.fx.length);if(k<0){let bv=-1;C.inv.forEach((p,i)=>{if(p.fx.length===1&&!p.fx.includes(f)&&p.v>bv){bv=p.v;k=i}})}return k}
 function mixerBody(){
-  const groups={};C.inv.forEach(p=>{if(p.fx.length<2){const k=p.fx.join('+');(groups[k]=groups[k]||{fx:p.fx,n:0}).n++}});
-  const src=[{key:'raw',label:'Raw salt',n:C.raw,fx:[]},...Object.entries(groups).map(([k,g])=>({key:'p:'+k,label:prodName(g.fx),n:g.n,fx:g.fx}))].filter(x=>x.n>0);
-  const sel=src.find(x=>x.key===MX.src);const ingOk=f=>(C.ing[f]||0)>0&&sel&&!sel.fx.includes(f);
-  const outFx=sel?(MX.ing?[...sel.fx,MX.ing]:sel.fx):[];
-  return `<p>Mix salt with one ingredient to add an effect (max 2 effects). Carrying ${C.inv.length}/${CAP}.</p>
-  <h4>1 · PICK SALT</h4>${src.length?`<div class="grid">${src.map(x=>`<button class="chip ${MX.src===x.key?'sel':''}" data-a="src" data-v="${x.key}">${esc(x.label)}<br><small>×${x.n}</small></button>`).join('')}</div>`:'<p>No salt yet. Harvest a tray first.</p>'}
-  <h4>2 · PICK INGREDIENT</h4><div class="grid">${FXK.map(f=>`<button class="chip ${MX.ing===f?'sel':''}" data-a="ing" data-v="${f}" ${ingOk(f)?'':'disabled'}><span class="fx" style="background:${EFFECTS[f].c}">${f}</span><br><small>${EFFECTS[f].ing} ×${C.ing[f]||0}</small></button>`).join('')}</div>
-  <h4>RESULT</h4><p>${sel?`<b>${prodName(outFx)}</b> ${fxTags(outFx)} · worth about <b>$${prodVal(outFx)}</b>`:'Pick a salt to start.'}</p>
-  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="act" data-a="mix" ${sel&&MX.ing&&C.inv.length<CAP+(sel.key==='raw'?0:1)?'':'disabled'}>Mix it</button>${sel&&sel.key==='raw'?`<button class="act" data-a="bagplain" ${C.inv.length<CAP?'':'disabled'} style="background:#ffffff22;color:#fff">Bag plain salt ($60)</button>`:''}</div>`;
+  const plain=C.inv.filter(p=>!p.fx.length).length;
+  return `<p>Tap an ingredient to flavour a bag. Plain Salt gets used first, and each bag can take 2 flavours. Carrying ${C.inv.length}/${CAP} (${plain} plain).</p>
+  <div class="grid">${FXK.map(f=>{const k=mixPick(f),src=k>=0?C.inv[k]:null,out=src?[...src.fx,f]:[f],ok=(C.ing[f]||0)>0&&!!src;
+    return `<button class="chip" data-a="qmix" data-v="${f}" ${ok?'':'disabled'}><span class="fx" style="background:${EFFECTS[f].c}">${f}</span><br><b>${prodName(out)}</b><br><small>${EFFECTS[f].ing} ×${C.ing[f]||0} · ~$${prodVal(out)}</small></button>`}).join('')}</div>
+  ${FXK.some(f=>C.ing[f]>0)?'':'<p>No ingredients yet. Buy some at the <b>Salt Shack</b> (purple beam).</p>'}${C.inv.length?'':'<p>No salt in your bag. Harvest a tray first.</p>'}`;
 }
 function openMixer(){MX={src:null,ing:null};openMenu('mix','Mixing station',mixerBody())}
 function stashHtml(){const g={};C.inv.forEach(p=>{const k=prodName(p.fx);(g[k]=g[k]||{fx:p.fx,n:0}).n++});
-  return `<p>Cash <b style="color:#7ad35a">$${Math.round(S.cash).toLocaleString()}</b> · Brine ${C.brine} · Raw salt ${C.raw}</p><p>Ingredients: ${FXK.filter(f=>C.ing[f]).map(f=>`${EFFECTS[f].ing} ×${C.ing[f]}`).join(', ')||'none'}</p>
+  return `<p>Cash <b style="color:#7ad35a">$${Math.round(S.cash).toLocaleString()}</b> · Brine ${C.brine}</p><button class="act" data-a="unstick" style="background:#ffffff22;color:#fff;margin-bottom:6px">Car stuck? Put it back on the road (R)</button><p>Ingredients: ${FXK.filter(f=>C.ing[f]).map(f=>`${EFFECTS[f].ing} ×${C.ing[f]}`).join(', ')||'none'}</p>
   <h4>PRODUCT YOU'RE CARRYING (${C.inv.length}/${CAP})</h4>${Object.entries(g).map(([k,x])=>`<div class="it"><div><b>${esc(k)}</b> ${fxTags(x.fx)}<small>worth ~$${prodVal(x.fx)} each</small></div><b>×${x.n}</b></div>`).join('')||'<p>Nothing. Make product at your base: tray → mixer.</p>'}
   ${S.cust?`<h4>CURRENT ORDER</h4><div class="it"><div><b>${esc(S.cust.name)}</b> in ${esc(S.cust.zone)}<small>${S.cust.want?`Wants something <b>${S.cust.want}</b> (pays 1.5×)`:'Any salt is fine'}</small></div></div>`:''}`}
 function basesHtml(){return BASES.map(B=>{if(B.sub&&!owns(BASEMAP[B.sub]))return'';const own=owns(B),I=INT[B.id],ready=own?I.trays.filter(t=>t.st&&t.st.s==='ready').length:0;
@@ -1178,7 +1201,8 @@ function skinsHtml(){const sw=(k)=>k.tex?`background-image:url(${pat(k.tex).imag
   return `<p>Golden shakers found: <b style="color:#ffd75a">${C.shk.length}/${SHAKERS.length}</b>. Each one unlocks a new skin. They're hidden on sidewalks and in parks all over town.</p>
   <h4>CAR PAINT</h4><div class="grid">${CAR_SKINS.map((k,i)=>cell('c'+i,k,C.car===i)).join('')}</div><h4>OUTFIT</h4><div class="grid">${FITS.map((k,i)=>cell('f'+i,k,C.fit===i)).join('')}</div>`}
 function phoneBody(){const tab=t=>`<button class="${PH===t?'on':''}" data-a="tab" data-v="${t}">${{stash:'Stash',bases:'Properties',skins:'Skins',help:'How to play'}[t]}</button>`;
-  return `<div class="tabs">${['stash','bases','skins','help'].map(tab).join('')}</div>`+({stash:stashHtml,bases:basesHtml,skins:skinsHtml,help:()=>`<p><b>Make product:</b> buy brine at the Salt Shack → pour it into a tray at your base (E) → wait ${EVAP}s → harvest raw salt → mix it with an ingredient at the mixing station.</p><p><b>Sell:</b> when you carry product, customers text you. Follow the yellow beam. Give them the effect they ask for and they pay 1.5×.</p><p><b>Heat:</b> deliveries raise your wanted level. Hide inside a base or pay a Spray N Pray to shake the cops. Getting busted or wasted loses the product you carry.</p><p><b>Bases:</b> buy bigger properties for more trays and mixers. Each one is also a hideout.</p>`}[PH])()}
+  return `<div class="tabs">${['stash','bases','skins','help'].map(tab).join('')}</div>`+({stash:stashHtml,bases:basesHtml,skins:skinsHtml,help:()=>`<h4>DIFFICULTY</h4><div class="tabs"><button class="${D.id==='easy'?'on':''}" data-a="diff" data-v="easy">Easy</button><button class="${D.id==='hard'?'on':''}" data-a="diff" data-v="hard">Hard</button></div><p>${D.id==='easy'?'Easy: slower and fewer cops, gentle crashes, road assist, longer customer timers.':'Hard: fast cops, real crash damage, tight timers.'}</p>
+  <p><b>Make product:</b> buy brine at the Salt Shack → pour it into a tray at your base (E) → wait ${D.evap}s → harvest bags of Plain Salt. Sell them as they are, or tap an ingredient at the mixing station to flavour them.</p><p><b>Sell:</b> when you carry product, customers text you. Follow the yellow beam. Give them the flavour they ask for and they pay 1.5×.</p><p><b>Heat:</b> deliveries raise your wanted level. Hide inside a base or pay a Spray N Pray to shake the cops. Getting busted or wasted loses the product you carry.</p><p><b>Stuck?</b> Press R, or use the button in Stash.</p>`}[PH])()}
 function openPhone(){if(S.menu==='phone'){closeMenu();return}openMenu('phone','Phone',phoneBody())}
 $('menu').addEventListener('click',e=>{
   if(e.target===$('menu')){closeMenu();return}
@@ -1188,6 +1212,10 @@ $('menu').addEventListener('click',e=>{
     if(v.startsWith('brine'))C.brine+=v==='brine5'?5:1;else C.ing[v]=(C.ing[v]||0)+1;saveCareer();mEvent('shop');$('mbox').innerHTML=$('mbox').innerHTML.replace(/<\/h3>[\s\S]*/,'</h3>')+shopBody();return}
   if(a==='prop'){const B=BASEMAP[v];if(owns(B)||S.cash<B.price)return;S.cash-=B.price;C.owned.push(B.id);syncTrays();saveCareer();closeMenu();
     banner('Property acquired',B.name,B.sub?'Head down the stairs in your house to get cooking.':`${B.trays} trays and ${B.mix} mixer${B.mix>1?'s':''} are yours. Walk in with E.`);netSend({t:'ev',txt:`bought the ${B.name}!`});mEvent('buy',{id:B.id});return}
+  if(a==='qmix'){const f=v,k=mixPick(f);if(k<0||!(C.ing[f]>0))return;const src=C.inv.splice(k,1)[0],fx=[...src.fx,f];C.ing[f]--;C.inv.push({fx,v:prodVal(fx)});
+    for(const m of INT[S.inBase]?.mixers||[])m.spin=1.2;say(`Made <b>${prodName(fx)}</b> ${fxTags(fx)} worth ~$${prodVal(fx)}.`);mEvent('mix',{fx});saveCareer()}
+  if(a==='unstick'){closeMenu();unstick();return}
+  if(a==='diff'){setDiff(v)}
   if(a==='src'){MX.src=v;MX.ing=null}
   if(a==='ing'){MX.ing=v}
   if(a==='mix'||a==='bagplain'){
@@ -1314,10 +1342,10 @@ const MISSIONS=[
     {text:()=>`Deliver a product with the effect your customer wants${S.cust&&S.cust.want?` (${S.cust.want})`:''}.`,ev:'deliver',cond:d=>d.match}]},
   {name:'Breaking Salt',brief:'Time for a real operation. Build a secret lab under your house.',reward:500,steps:[
     {text:()=>`Buy the <b>Basement Salt Lab</b> ($800): go down the stairs inside Your House (you have $${Math.round(S.cash).toLocaleString()}).`,start:()=>{S.wp={x:BASES[0].door.x,y:BASES[0].door.y,label:'Your House'}},done:()=>C.owned.includes('lab')},
-    {text:()=>'Crystallize <b>Pure Salt</b> in the lab (needs 2 raw salt).',done:()=>C.inv.some(p=>p.fx.includes('Pure'))},
+    {text:()=>'Crystallize <b>Pure Salt</b> in the lab (uses 2 bags of Plain Salt).',done:()=>C.inv.some(p=>p.fx.includes('Pure'))},
     {text:()=>'Give it a sniff test at the bench.',done:()=>S.sniffSaid===1}]},
   {name:'Rush Hour',brief:'Word is spreading. Keep the orders flowing.',reward:400,steps:[
-    {text:()=>`Make 3 deliveries in a row, each within 30s (${Math.min(S.streak*(S.t-S.lastDel<30?1:0),3)}/3).`,done:()=>S.streak>=3}]},
+    {text:()=>`Make 3 deliveries in a row, each within ${D.streakWin}s (${Math.min(S.streak*(S.t-S.lastDel<D.streakWin?1:0),3)}/3).`,done:()=>S.streak>=3}]},
   {name:'Hideout',brief:'Cops can\'t get into your properties. Use that.',reward:400,steps:[
     {text:()=>`Get at least 1 wanted star (${Math.min(S.wanted,1)}/1). Deliveries raise heat.`,done:()=>S.wanted>=1},
     {text:()=>'Hide inside one of your bases until every star is gone.',done:()=>!!S.inBase&&S.wanted===0}]},
@@ -1378,7 +1406,7 @@ function render(t,dt){
   for(const pd of S.peds)pd.mesh.visible=Math.abs(pd.mesh.position.x-P.x)<700&&Math.abs(pd.mesh.position.z-P.y)<700;
   for(const q of SHAKERS){const v=!C.shk.includes(q.id)&&Math.abs(q.x-P.x)<600&&Math.abs(q.y-P.y)<600;q.mesh.visible=v;if(v){q.mesh.rotation.y=t*2;q.mesh.position.y=4+Math.sin(t*3+q.id)*2}}
   for(const B of CITY_BASES){if(B.saleSign)B.saleSign.visible=!owns(B)}
-  if(S.inBase){for(const tr of INT[S.inBase].trays)trayLook(tr,INT[S.inBase].base.evap||EVAP);for(const mx of INT[S.inBase].mixers){if(mx.spin>0){mx.spin-=dt;mx.wh.rotation.y+=dt*20}}const cz=INT[S.inBase].cryst;if(cz){cz.orb.position.y=31+Math.sin(t*2)*2;if(cz.spin>0){cz.spin-=dt;cz.orb.scale.setScalar(1+Math.sin(t*30)*.15)}else cz.orb.scale.setScalar(1)}}
+  if(S.inBase){for(const tr of INT[S.inBase].trays)trayLook(tr,evapOf(INT[S.inBase].base));for(const mx of INT[S.inBase].mixers){if(mx.spin>0){mx.spin-=dt;mx.wh.rotation.y+=dt*20}}const cz=INT[S.inBase].cryst;if(cz){cz.orb.position.y=31+Math.sin(t*2)*2;if(cz.spin>0){cz.spin-=dt;cz.orb.scale.setScalar(1+Math.sin(t*30)*.15)}else cz.orb.scale.setScalar(1)}}
   if(mode==='foot'){const m=S.me;me.visible=!fp;me.position.set(m.x,3,m.y);me.rotation.set(0,-m.a,0);
     if(m.down>0){const k=clamp((1.6-m.down)/.2,0,1)*clamp(m.down/.35,0,1);me.rotateZ(k*1.5);pose(me,'idle',0,t)}
     else if(S.sniffT>0){S.sniffT-=dt;pose(me,S.sniffT>1.1?'sniff':'sneeze',0,t);if(S.sniffT<=1.1&&!S.sniffSaid){S.sniffSaid=1;const hx=m.x+Math.cos(m.a)*5,hy=m.y+Math.sin(m.a)*5;for(let k=0;k<10;k++)puff(hx+Math.cos(m.a)*k*1.5,27+Math.random()*4,hy+Math.sin(m.a)*k*1.5,'#ffffff',12,false);say(S.sniffMsg)}else if(S.sniffT>1.1&&Math.random()<.2)puff(m.x+Math.cos(m.a)*4,28,m.y+Math.sin(m.a)*4,'#ffffff',5,false)}
@@ -1507,7 +1535,7 @@ function hud(){
   const ot=objText(),key=[ot,S.inBase,C.brine,C.raw,C.shk.length,S.act&&S.act.label,S.mode,Math.round(S.life),S.cash,S.wanted,S.bags,S.cust?Math.ceil(S.cust.time)+S.cust.name:'',Math.round(S.bust*50),Math.round(S.hp),Math.round(S.nos*40),S.streak].join('|');
   if(key===hudKey)return;hudKey=key;
   $('cash').textContent='$'+S.cash.toLocaleString();
-  $('streak').textContent=S.streak>1&&S.t-S.lastDel<30?`Streak x${1+.25*(S.streak-1)}`:'';
+  $('streak').textContent=S.streak>1&&S.t-S.lastDel<D.streakWin?`Streak x${1+.25*(S.streak-1)}`:'';
   $('stars').innerHTML='<b>'+'★'.repeat(S.wanted)+'</b><i>'+'★'.repeat(5-S.wanted)+'</i>';
   $('stars').classList.toggle('flash',S.wanted>0);
   $('bags').innerHTML=`<span>product ${S.bags}/${CAP}</span>`+[0,1,2,3,4].map(k=>`<span class="bag${k<Math.ceil(S.bags/2)?'':' e'}"></span>`).join('');
@@ -1516,7 +1544,7 @@ function hud(){
   const hv=S.mode==='foot'?S.life:S.hp;$('hpb').firstChild.style.width=Math.max(0,hv)+'%';$('hpb').classList.toggle('low',hv<35);$('hpb').classList.toggle('foot',S.mode==='foot');$('obj').innerHTML=ot;
   const pr=$('prompt'),act=S.act;pr.style.display=act?'block':'none';if(act)pr.innerHTML=(act.fn?'<kbd>E</kbd>':'')+esc(act.label);$('touch').classList.toggle('canuse',!!(act&&act.fn));$('nosb').firstChild.style.width=(S.nos*100)+'%';
   const j=$('job');
-  if(S.inBase)j.innerHTML=`Inside your <em style="color:#5cd88a">${esc(BASEMAP[S.inBase].name)}</em> · ${C.brine} brine · ${C.raw} raw salt`;
+  if(S.inBase)j.innerHTML=`Inside your <em style="color:#5cd88a">${esc(BASEMAP[S.inBase].name)}</em> · ${C.brine} brine · ${C.inv.length} bags`;
   else if(S.bags===0)j.innerHTML='No product. Make some at your <em style="color:#5cd88a">base</em> (green beam). Phone: P';
   else if(S.cust){const tl=Math.max(0,Math.ceil(S.cust.time));j.innerHTML=`Deliver to <em>${esc(S.cust.name)}</em>${S.cust.want?` (wants ${S.cust.want})`:''} · <span class="${S.cust.time<8?'hot':''}">${tl}s</span>`}
 }
@@ -1542,6 +1570,7 @@ addEventListener('keydown',e=>{const k=km[e.code];if(k&&!S?.menu){keys[k]=1;e.pr
   if(e.code==='Escape'&&S?.menu)closeMenu();
   if(S?.menu)return;
   if(e.code==='KeyF')toggleCar();
+  if(e.code==='KeyR'&&running&&S.mode==='car')unstick();
   if(e.code==='KeyE')doAct();
   if((e.code==='KeyP'||e.code==='Tab')&&running){e.preventDefault();openPhone()}});
 addEventListener('keyup',e=>{const k=km[e.code];if(k)keys[k]=0});
@@ -1614,6 +1643,8 @@ $('play').onclick=()=>{if(NET.on){NET.ws.close()}start()};$('again').onclick=()=
 const nameIn=$('nm');try{nameIn.value=localStorage.getItem('saltrun-name')||''}catch(e){}
 {const q=new URLSearchParams(location.search).get('room');if(q)$('code').value=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)}
 const setNet=t=>$('net').textContent=t;
+document.querySelectorAll('#diffRow button').forEach(b=>b.addEventListener('click',()=>setDiff(b.dataset.diff)));
+setDiff(D.id);
 const lobbyBusy=b=>['qm','mk','jn','play'].forEach(id=>$(id).disabled=b);
 async function goOnline(o){
   const name=nameIn.value.trim()||'Player'+(Math.random()*90+10|0);try{localStorage.setItem('saltrun-name',name)}catch(e){}
