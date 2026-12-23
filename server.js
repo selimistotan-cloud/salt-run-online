@@ -42,7 +42,7 @@ const bcast = (room, o, except) => { const s = JSON.stringify(o); for (const p o
 const info = p => ({ id: p.id, name: p.name, slot: p.slot });
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 16) || 'Player';
 const num = v => (typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : 0);
-const STATE_KEYS = ['x', 'y', 'a', 'f', 'st', 'md', 'mx', 'my', 'ma', 'mv', 'dn', 'b', 'c', 'w', 'n', 'ck', 'fk', 'ib'];
+const STATE_KEYS = ['x', 'y', 'a', 'f', 'st', 'md', 'mx', 'my', 'ma', 'mv', 'dn', 'b', 'c', 'w', 'n', 'ck', 'fk', 'ib', 'vt', 'wp', 'at'];
 
 wss.on('connection', ws => {
   let me = null, room = null, budget = 0;
@@ -75,8 +75,11 @@ wss.on('connection', ws => {
       const s = {}; for (const k of STATE_KEYS) s[k] = num(m.s[k]); me.s = s;
     } else if (m.t === 'ev') {
       bcast(room, { t: 'ev', id: me.id, k: String(m.k || '').slice(0, 12), v: num(m.v), x: num(m.x), y: num(m.y), txt: String(m.txt || '').slice(0, 80) }, ws);
-    } else if ((m.t === 'steal' || m.t === 'hit' || m.t === 'stolen') && room.players.has(m.to) && m.to !== me.id) {
-      send(room.players.get(m.to).ws, { t: m.t, from: me.id, vx: num(m.vx), vy: num(m.vy) });
+    } else if ((m.t === 'steal' || m.t === 'hit' || m.t === 'stolen' || m.t === 'zap') && room.players.has(m.to) && m.to !== me.id) {
+      send(room.players.get(m.to).ws, { t: m.t, from: me.id, vx: num(m.vx), vy: num(m.vy), w: num(m.w) });
+    } else if (m.t === 'shot') {
+      // paintballs / salt cannon shots: everyone sees them, only the shooter decides hits
+      bcast(room, { t: 'shot', id: me.id, x: num(m.x), y: num(m.y), vx: num(m.vx), vy: num(m.vy), w: num(m.w) }, ws);
     }
   });
   ws.on('close', () => {
