@@ -121,6 +121,9 @@ button:disabled{opacity:.55;cursor:default}
 <div id="toast" role="status" hidden></div>
 <div id="load"><div class="t">Kapow<br>Bazaar</div><div class="bar"><i></i></div><div id="lt">Opening the stalls</div></div>
 
+<script>
+addEventListener('error', function (e) { var t = document.getElementById('lt'); if (!t) return; var gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (x) {} t.textContent = gl ? 'Something did not load. Please refresh the page.' : 'This game needs 3D graphics, which are off or missing in this browser.'; t.style.maxWidth = '280px'; if (window.console) console.log(e.message || 'load failed'); }, true);
+</script>
 <script src="../lib/kapow-core.js"></script>
 <script type="module">
 import * as T from '../lib/three.module.min.js';
