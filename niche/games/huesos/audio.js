@@ -1,0 +1,22 @@
+// Every sound is synthesised here.
+let AC,OUT,NB,wind,windG,crickG,rainG,vol=.8;
+function initAudio(){if(AC){AC.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();OUT=AC.createGain();OUT.gain.value=vol;const c=AC.createDynamicsCompressor();OUT.connect(c).connect(AC.destination);
+ NB=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const loop=(t,f,q)=>{const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;s.loop=true;b.type=t;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(OUT);s.start();return[b,g]};
+ [wind,windG]=loop('bandpass',320,.8);[,rainG]=loop('highpass',1800,.3);
+ crickG=AC.createGain();crickG.gain.value=0;crickG.connect(OUT);for(const[f,r]of[[4300,17],[4700,13],[3900,9]]){const o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();o.frequency.value=f;l.type='square';l.frequency.value=r;lg.gain.value=.006;g.gain.value=.006;l.connect(lg).connect(g.gain);o.connect(g).connect(crickG);o.start();l.start()}}
+const pan=p=>{if(!AC.createStereoPanner)return OUT;const n=AC.createStereoPanner();n.pan.value=clamp(p,-1,1);n.connect(OUT);return n};
+// Seven rising notes, as the legend tells it: the plain scale.
+function whistle(v,p){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),vb=AC.createOscillator(),vg=AC.createGain(),dl=AC.createDelay(1),fb=AC.createGain(),dst=pan(p);let t=AC.currentTime+.05;vb.frequency.value=5.2;vg.gain.value=9;vb.connect(vg).connect(o.frequency);g.gain.value=0;
+ const st=[0,2,4,5,7,9,11];st.forEach((s,i)=>{const f=784*2**(s/12)*(1+(Math.random()-.5)*.012),l=i==6?1.5:.4;o.frequency.setTargetAtTime(f,t,.035);g.gain.setTargetAtTime(v*.24,t,.05);g.gain.setTargetAtTime(v*.03,t+l*.72,.06);t+=l});g.gain.setTargetAtTime(0,t-.3,.25);
+ dl.delayTime.value=.33;fb.gain.value=.42;o.connect(g);g.connect(dst);g.connect(dl);dl.connect(fb).connect(dl);fb.connect(dst);const n=AC.createBufferSource(),nf=AC.createBiquadFilter(),ng=AC.createGain();n.buffer=NB;n.loop=true;nf.type='bandpass';nf.frequency.value=2100;nf.Q.value=2;ng.gain.value=.12;n.connect(nf).connect(ng).connect(g);o.start();vb.start();n.start();for(const x of[o,vb,n])x.stop(t+2)}
+function hit(f,q,v,len,p=0,type='bandpass',dt=0){if(!AC)return;const t=AC.currentTime+dt,s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0004,t+len);s.connect(b).connect(g).connect(pan(p));s.start(t,Math.random()*2);s.stop(t+len)}
+function tone(f0,f1,v,len,type='sine',p=0,dt=0){if(!AC)return;const t=AC.currentTime+dt,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0004,t+len);o.connect(g).connect(pan(p));o.start(t);o.stop(t+len)}
+const S={step:(w,v)=>w=='water'?hit(700,1,.3*v,.25):w=='wood'?(hit(240,3,.8*v,.1),tone(130,70,.14*v,.1)):hit(w=='grass'?2400:900,.8,.2*v,.14),
+ bone:(v=1,p=0)=>{hit(1500,14,2*v,.09,p);tone(920,610,.2*v,.07,'triangle',p);hit(2300,18,1.2*v,.06,p,'bandpass',.05)},
+ pick:()=>{tone(420,640,.1,.12,'triangle');hit(3000,1,.06,.08)},bark:(p=0)=>{for(const d of[0,.24]){tone(480,210,.3,.13,'sawtooth',p,d);hit(900,2,.35,.12,p,'bandpass',d)}},
+ whip:()=>{hit(4200,.6,.12,.18);hit(2500,.5,1.1,.09,0,'highpass',.16)},throw:()=>{hit(900,1,.2,.2);hit(1900,1,.5,.35,0,'bandpass',.2)},
+ heart:v=>{tone(62,38,.6*v,.16);tone(55,34,.42*v,.18,'sine',0,.2)},catch:()=>{tone(1900,240,.32,1.3,'sawtooth');tone(1420,180,.28,1.4,'square');hit(500,.5,1,1.2);for(let i=0;i<8;i++)hit(1500,14,1.5,.09,0,'bandpass',i*.07)},
+ spot:()=>{tone(92,61,.5,2.2,'sawtooth');tone(97,58,.4,2.4,'sawtooth')},thunder:()=>{hit(110,.4,2.2,3.4,0,'lowpass',.5);hit(60,.4,2,4.5,0,'lowpass',.9)},fire:()=>hit(1700,3,.12,.05),
+ bell:()=>{for(const[f,v]of[[392,.2],[784,.11],[1180,.07]])tone(f,f*.995,v,4)},rooster:()=>{for(const[a,b,l,d]of[[520,760,.16,0],[700,820,.14,.22],[760,940,.2,.42],[930,560,.75,.66]])tone(a,b,.11,l,'sawtooth',.3,d)},
+ lamp:()=>{hit(2600,4,.3,.05);hit(500,1,.12,.25)},eat:()=>{hit(1100,2,.3,.1);hit(900,2,.3,.1,0,'bandpass',.22)}};

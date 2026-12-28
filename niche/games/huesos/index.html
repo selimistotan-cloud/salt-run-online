@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Huesos: six nights</title>
+<meta name="claude:search" content="Huesos is a first-person open-world 3D survival horror game based on the Venezuelan and Colombian folk legend of El Silbón, the Whistler. The player explores a dark grassland, gathers chilies, firewood and lamp oil, hides in tall grass, collects lost bones and tries to live through six nights. Moody moonlit look, keyboard and mouse or touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Piedra&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--night:#0a171d;--bone:#efe3c6;--chili:#e0412b;--dim:#a9b3a6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--bone);font:500 17px/1.45 "Alegreya Sans",Candara,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+h1,h2{font-family:Piedra,Impact,fantasy;font-weight:400;line-height:1;margin:0}
+button{font:700 18px "Alegreya Sans",Candara,sans-serif;color:var(--bone);background:#0e2229d9;border:2px solid #efe3c64d;border-radius:4px;min-height:46px;padding:8px 20px;cursor:pointer}
+button:hover{background:#1c3a42}button:focus-visible,input:focus-visible{outline:3px solid var(--chili);outline-offset:2px}
+button.go{background:var(--chili);border-color:var(--chili);color:#180502}button.go:hover{background:#f25b41}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.full{position:fixed;inset:0}[hidden]{display:none!important}
+#vig{pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#02070ab0 130%)}
+#hurt{pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,#8e1408 130%);opacity:0}
+#black{pointer-events:none;background:#020507;opacity:0;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="vig" class="full"></div><div id="hurt" class="full"></div><div id="black" class="full"></div>
+
+<style>
+#title{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(18px,4vw,48px);background:linear-gradient(90deg,#071318d9,#07131800 62%);overflow:auto;touch-action:pan-y}
+#title h1{font-size:clamp(64px,13vw,150px);color:var(--bone)}
+#title .sub{font-size:clamp(18px,2.4vw,24px);max-width:19em;margin:.4em 0 0}
+#title .row,.panel .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#title small{color:var(--dim);font-size:15px}
+#load{margin-top:18px;max-width:300px}#load i{display:block;height:6px;background:var(--chili);width:4%}
+#title,.panel{z-index:5}.panel{display:grid;place-items:center;background:#051015cc;padding:16px;overflow:auto;touch-action:pan-y}
+.panel>div{width:min(620px,100%);background:#0d2027;border:2px solid #efe3c633;border-radius:6px;padding:clamp(18px,4vw,34px)}
+.panel h2{font-size:clamp(34px,6vw,50px)}.panel p{margin:.7em 0;max-width:62ch}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 22px;margin:14px 0;padding:0;list-style:none}
+.keys b{color:#ffb39f;display:inline-block;min-width:4.6em}
+label{display:grid;grid-template-columns:9em 1fr;gap:12px;align-items:center;min-height:44px}input[type=range]{width:100%;accent-color:var(--chili)}
+#note{font-size:19px;white-space:pre-line}
+</style>
+<section id="title" class="full">
+ <div><h1>Huesos</h1><p class="sub">Six nights on the llano with El Silbón. When his whistle is loud, he is far away. When it is faint, he is behind you.</p>
+ <div id="load"><p id="loadT" style="margin:0 0 6px">Loading…</p><i></i></div>
+ <div class="row" id="menu" hidden><button class="go" id="bNew">New game</button><button id="bCont" hidden>Continue</button><button id="bHow">How to survive</button><button id="bDiff" aria-live="polite">Difficulty: Hunted</button></div></div>
+ <small>An Iştoot Studios game. Best with headphones.</small>
+</section>
+<section id="how" class="full panel" hidden><div><h2>How to survive</h2>
+ <p>Each afternoon you gather supplies. Each night he hunts until dawn at 5 AM. Every night one of his father’s bones surfaces somewhere on the plain. Bring all six to the father’s grave to end the curse, or simply live to the sixth dawn.</p>
+ <p><b>Whistle:</b> loud means far, faint means near. If the crickets stop, he is close.<br><b>Tall grass:</b> crouch in it with the lantern off and he loses you.<br><b>Rancho:</b> he can’t enter while the fire burns. When he counts bones on your porch, stand at the door and listen until he finishes.<br><b>Chilies, a whip and a dog</b> drive him off.</p>
+ <ul class="keys" id="kd"><li><b>W A S D</b> move</li><li><b>Mouse</b> look</li><li><b>Shift</b> run</li><li><b>C</b> crouch</li><li><b>E</b> use, hold to listen</li><li><b>F</b> lantern</li><li><b>Q</b> throw chili</li><li><b>R</b> crack whip</li><li><b>G</b> eat arepa</li><li><b>M</b> map</li><li><b>Esc</b> pause</li></ul>
+ <div class="row"><button class="go" id="bHowX">Got it</button></div></div></section>
+<section id="pause" class="full panel" hidden><div><h2>Paused</h2>
+ <label for="sSens">Look speed<input id="sSens" type="range" min="20" max="250" value="100"></label>
+ <label for="sVol">Volume<input id="sVol" type="range" min="0" max="100" value="80"></label>
+ <label for="sGam">Brightness<input id="sGam" type="range" min="70" max="220" value="120"></label>
+ <div class="row"><button class="go" id="bRes">Resume</button><button id="bQual">Graphics: High</button><button id="bHow2">How to survive</button><button id="bQuit">Quit to title</button></div></div></section>
+<section id="read" class="full panel" hidden><div><h2 id="noteT"></h2><p id="note"></p><div class="row"><button class="go" id="bRead">Close</button></div></div></section>
+<section id="end" class="full panel" hidden><div><h2 id="endT"></h2><p id="endP"></p><div class="row"><button class="go" id="bEnd">Try the night again</button><button id="bEndQ">Quit to title</button></div></div></section>
+<section id="map" class="full panel" hidden><div style="width:min(640px,100%,82vh)"><canvas id="mapc" width="900" height="900" style="width:100%;display:block"></canvas><div class="row"><button class="go" id="bMap">Close map</button></div></div></section>
+
+<style>
+#hud{pointer-events:none;text-shadow:0 1px 3px #000,0 0 10px #000a}
+#comp{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(400px,36vw);height:40px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+#comp span{position:absolute;top:0;transform:translateX(-50%);font-weight:800;white-space:nowrap}#comp span.p{color:#ff8b72;font-size:15px;top:18px}
+#clock{position:absolute;left:16px;top:12px;line-height:1.2}#clock b{font:400 27px Piedra,Impact,fantasy;display:block}
+#obj{position:absolute;right:16px;top:12px;width:min(270px,36vw);text-align:right;line-height:1.25;font-size:16px}
+#bars{position:absolute;left:16px;bottom:16px;width:min(210px,38vw)}
+#bars div{display:grid;grid-template-columns:4.6em 1fr;align-items:center;font-size:15px;line-height:1.5}
+#bars i{height:8px;background:#0009;display:block;border:1px solid #efe3c64d}#bars i::before{content:"";display:block;height:100%;width:calc(var(--v)*1%);background:var(--k)}
+#inv{position:absolute;left:46%;transform:translateX(-50%);bottom:14px;display:flex;gap:2px 14px;flex-wrap:wrap;justify-content:center;max-width:46vw;font-size:16px}#inv b{font:400 24px Piedra,Impact,fantasy;margin-right:4px}
+#inv .z{opacity:.42}
+#cap{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);width:min(560px,88vw);text-align:center;font-size:20px;line-height:1.3}
+#cap div{opacity:0;transition:opacity .4s}#whc{color:#c9e2dc;font-style:italic;font-size:17px}
+#pr{position:absolute;left:50%;top:56%;transform:translateX(-50%);font-weight:700;white-space:nowrap}
+#hid{position:absolute;left:50%;top:60px;transform:translateX(-50%);color:#bfe0a4;font-weight:700}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#efe3c6aa}
+#touch{pointer-events:none}#touch button{position:absolute;pointer-events:auto;width:58px;height:58px;padding:0;border-radius:50%;font-size:14px;background:#0e2229a6;touch-action:none}
+#stick{position:absolute;width:110px;height:110px;border:2px solid #efe3c640;border-radius:50%;left:24px;bottom:110px}#stick i{position:absolute;left:33px;top:33px;width:40px;height:40px;border-radius:50%;background:#efe3c666}
+@media(max-width:1020px){#inv{left:auto;right:16px;transform:none;justify-content:flex-end;max-width:54vw}}
+@media(max-width:640px){#obj{top:58px;font-size:15px;width:46vw}#comp{top:84px;width:0}#clock b{font-size:23px}#cap{font-size:18px}#inv{pointer-events:none}#inv{font-size:14px;gap:8px;max-width:50vw}#inv b{font-size:19px}#bars div{font-size:14px}}
+</style>
+<div id="hud" class="full" hidden>
+ <div id="clock"><b id="ckN"></b><span id="ckT"></span></div><div id="comp"></div><div id="obj"></div><div id="hid" hidden>Hidden</div><div id="dot"></div><div id="pr"></div>
+ <div id="cap"><div id="msg" role="status"></div><div id="whc"></div></div>
+ <div id="bars"><div>Health<i id="bH" style="--k:#e0412b"></i></div><div>Breath<i id="bS" style="--k:#efe3c6"></i></div><div>Fear<i id="bF" style="--k:#79b7b4"></i></div><div>Lantern<i id="bL" style="--k:#f0a63c"></i></div></div>
+ <div id="inv"></div>
+ <div id="touch" class="full" hidden><div id="stick"><i></i></div>
+  <button data-k="e" style="right:16px;bottom:100px;width:70px;height:70px">Use</button><button data-k="run" style="right:98px;bottom:92px">Run</button><button data-k="c" style="right:98px;bottom:158px">Crouch</button><button data-k="f" style="right:20px;bottom:180px">Lamp</button><button data-k="q" style="right:98px;bottom:224px">Chili</button><button data-k="r" style="right:20px;bottom:246px">Whip</button><button data-k="g" style="right:164px;bottom:92px">Eat</button><button data-k="m" style="left:16px;top:72px">Map</button><button data-k="p" style="left:84px;top:72px">Pause</button></div>
+</div>
+<script>
+for(const n of['error','unhandledrejection'])addEventListener(n,()=>{if(document.getElementById('menu').hidden)document.getElementById('loadT').textContent='The 3D view could not start here. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration turned on.'});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="lib.js"></script><script src="textures.js"></script><script src="render.js"></script><script src="post.js"></script><script src="ground.js"></script><script src="flora.js"></script><script src="places.js"></script><script src="creatures.js"></script><script src="audio.js"></script><script src="fx.js"></script><script src="game.js"></script>
+</body></html>

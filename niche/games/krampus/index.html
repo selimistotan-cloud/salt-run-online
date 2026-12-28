@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Krampus Lane: six nights</title>
+<meta name="claude:search" content="Krampus Lane is a first-person 3D survival horror game set on one snowy neighbourhood street and in your own house. Survive six nights up to Krampusnacht: carry logs to the fire, hold the doors, throw snowballs and firecrackers, knock on neighbours, ride a sled and hide from Krampus. Plays with keyboard and mouse or touch. By Iştoot Studios.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e9e4d8;--red:#c3241b;--coal:#0b0d0e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050708;color:var(--ink);font:17px/1.5 'Alegreya Sans',Candara,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+h1,h2{font-family:'Grenze Gotisch','UnifrakturCook',serif;font-weight:800;line-height:.95;margin:0;text-wrap:balance}
+button{font:inherit;font-weight:700;line-height:1.2;color:var(--ink);background:none;border:0;min-height:44px;padding:8px 0;text-align:left;cursor:pointer}
+button:hover{color:#fff;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:5px}
+button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+.big{background:var(--red);color:#fff;padding:12px 24px;font-size:19px;border-radius:2px}.big:hover{background:#dc3025;text-decoration:none}
+.scr{position:fixed;inset:0;overflow:auto;padding:clamp(20px,5vw,64px);display:flex;flex-direction:column}
+#menu{justify-content:space-between;background:linear-gradient(90deg,rgba(4,6,7,.82),rgba(4,6,7,.25) 55%,transparent)}
+#menu h1{font-size:clamp(58px,min(13vw,24vh),150px);color:var(--ink);text-shadow:0 2px 30px #000}
+#menu p{margin:10px 0 0;max-width:30ch;text-shadow:0 1px 8px #000}
+.row{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center}.opts{margin-top:10px}.opts button{font-weight:500;font-size:16px}
+.by{font-size:15px;margin-top:8px;opacity:.85}
+#card,#pause,#how{justify-content:center;background:rgba(5,7,8,.9)}#pause{background:rgba(5,7,8,.72)}
+.in{max-width:560px;width:100%;margin:auto}.in h2{font-size:clamp(46px,9vw,84px);margin:4px 0 14px}.in p{margin:0 0 22px;font-size:19px}
+#how li{margin:0 0 9px}#how ul{padding-left:20px;margin:0 0 20px}#how h2{font-size:52px}
+#load{position:fixed;inset:0;background:#050708;display:grid;place-content:center;gap:16px;width:100%;padding:24px;z-index:9}#load h1{font-size:clamp(52px,14vw,120px)}
+.track{height:3px;background:#23282a;overflow:hidden}.track i{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 5px #000,0 0 2px #000}
+#top{position:absolute;left:20px;top:14px;right:76px}#clock{font:800 40px/1 'Grenze Gotisch',serif}#task{font-weight:500}
+#bars{position:absolute;left:20px;bottom:18px;display:grid;grid-template-columns:auto 96px;gap:3px 10px;align-items:center;font-size:15px;line-height:1.2}
+.m{height:5px;background:rgba(0,0,0,.55);overflow:hidden}.m i{display:block;height:100%;background:var(--ink);transform-origin:left}.m.low i{background:var(--red)}
+#logs{grid-column:1/3;font-weight:700;font-size:17px}
+#prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);text-align:center;font-weight:700;font-size:18px;max-width:80vw}#prompt.dim{opacity:.65;font-weight:500}#prompt b{border:2px solid;border-radius:3px;padding:0 7px;margin-right:8px}#prompt .track{background:none;margin-top:7px;height:4px}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:min(88vw,560px);text-align:center;font-size:21px;font-weight:500;opacity:0;transition:opacity .4s}#msg.on{opacity:1}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--ink);opacity:.6}
+.mk{position:absolute;left:0;top:0;width:0;height:0;font-style:normal}.mk::before{content:'';position:absolute;left:-5px;top:-5px;width:9px;height:9px;transform:rotate(45deg);background:var(--red);box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}.mk::after{content:attr(data-t);position:absolute;top:9px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700}
+#bPause{position:absolute;right:12px;top:10px;pointer-events:auto;width:48px;height:48px;padding:0;display:grid;place-content:center}#bPause::before{content:'';width:15px;height:18px;border:solid var(--ink);border-width:0 5px}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(10,13,14,.5);border:2px solid rgba(233,228,216,.5);text-align:center;padding:0;touch-action:none}.tb:hover{text-decoration:none}
+#bUse{right:24px;bottom:34px;width:88px;height:88px;font-size:19px}#bUse.hot{background:var(--red);border-color:#fff}#bTorch{right:122px;bottom:22px;width:64px;height:64px;font-size:15px}
+#stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid rgba(233,228,216,.35);pointer-events:none}#stick i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:rgba(233,228,216,.45)}
+#items{position:absolute;right:20px;bottom:20px;display:flex;gap:8px;pointer-events:auto}#items button{min-height:44px;padding:5px 11px;background:rgba(10,13,14,.6);border:2px solid rgba(233,228,216,.45);border-radius:3px;font-size:15px;display:flex;gap:7px;align-items:center;text-decoration:none;touch-action:none}#items b{opacity:.6;font-weight:500}#items em{font-style:normal;color:#fff;background:var(--red);border-radius:9px;min-width:19px;text-align:center;font-size:13px;line-height:19px}
+body.t #items{flex-direction:column;align-items:flex-end;bottom:134px;right:16px}body.t #items b{display:none}
+#read{justify-content:center;background:rgba(5,7,8,.8)}#read .in{background:#e6dabd;color:#2a2018;padding:clamp(24px,6vw,46px);max-width:460px;transform:rotate(-1deg);box-shadow:0 12px 50px #000}#read p{font:600 24px/1.4 'Grenze Gotisch',Georgia,serif}#read #rN{font-size:15px;margin-bottom:12px}#jour{background:rgba(5,7,8,.94)}#jour .no{opacity:.45}#jour p{margin-bottom:14px}
+body:not(.t) .tb{display:none}body.t #prompt b{display:none}
+@media(max-height:480px){#menu h1{font-size:64px}.scr{padding:16px 28px}#menu p{margin-top:4px}button{min-height:40px}#msg{top:14%;font-size:18px}.in h2{font-size:44px}.in p{font-size:17px;margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="hud" hidden><div id="dot"></div><div id="top"><div id="clock"></div><div id="task"></div></div>
+<div id="msg" role="status"></div>
+<div id="prompt" hidden><b>E</b><span id="pt"></span><div class="track"><i id="ring"></i></div></div>
+<div id="bars"><span id="logs"></span><span>Hearth</span><div class="m" id="mF"><i></i></div><span>Warmth</span><div class="m" id="mW"><i></i></div><span>Breath</span><div class="m" id="mS"><i></i></div><span>Torch</span><div class="m" id="mB"><i></i></div></div>
+<div id="items"></div><button id="bPause" aria-label="Pause"></button><button class="tb" id="bTorch">Torch</button><button class="tb" id="bUse">Use</button></div>
+<div id="stick" hidden><i></i></div>
+<section class="scr" id="menu" hidden><div><h1>Krampus<br>Lane</h1><p>Six nights on one street. Keep the fire lit, keep the doors shut, and listen for the bells.</p></div>
+<div><div class="row"><button class="big" id="bNew">Start night one</button><button id="bCont" hidden></button><button id="bHow">How to survive</button><button id="bJour"></button></div><div class="row opts"><button id="bDiff"></button><button id="bQual"></button><button id="bSnd"></button></div><div class="by">Iştoot Studios. Best with headphones.</div></div></section>
+<section class="scr" id="card" hidden><div class="in"><div id="cA"></div><h2 id="cB"></h2><p id="cC"></p><button class="big" id="cD"></button></div></section>
+<section class="scr" id="pause" hidden><div class="in"><h2>Paused</h2><div class="row"><button class="big" id="bRes">Back to the street</button></div><div class="row opts"><button id="bQual2"></button><button id="bSnd2"></button><button id="bSens"></button><button id="bJour2">Diary pages</button><button id="bQuit">Quit to menu</button></div></div></section>
+<section class="scr" id="how" hidden><div class="in"><h2>How to survive</h2><ul><li><b>Logs:</b> the hearth burns down all night. If it goes out, he comes down the chimney. Carry up to three logs from the woodpiles beside the houses.</li><li><b>Doors:</b> close them behind you. When he pounds, stand at that door and hold Use until he gives up.</li><li><b>Lanterns:</b> he won’t enter a lit one’s circle, but he can make it burn out.</li><li><b>Torch:</b> shining it on him slows him and eats the battery. Swap it in the back room.</li><li><b>Hiding:</b> wardrobe, bed and garden sheds work if he didn’t see you get in.</li><li><b>Things to throw:</b> look down at snow to pack a snowball, and hit him to stop him for a moment. Firecrackers scare him close up and draw him away from far off.</li><li><b>Salt and cocoa:</b> a salt line turns him back once. Milk plus the stove makes cocoa, which warms you anywhere.</li><li><b>Warnings:</b> the radio goes to static when he’s near, Mitzi the cat stares at the door he’ll choose, and the phone is worth answering.</li><li><b>The street:</b> search bins, mailboxes and presents, knock on doors, set off car alarms as a decoy, and ride the sled. Twelve torn diary pages are out there too.</li><li><b>Errands:</b> each night has one. Skip it and he comes back angrier.</li></ul><p>Keyboard: WASD or arrows, Shift to run, E to use, F for torch, 1 to 4 for items, P to pause. Touch: left thumb walks and runs, right thumb looks.</p><button class="big" id="bHowX">Back</button></div></section>
+<section class="scr" id="read" hidden><div class="in"><div id="rN"></div><p id="rT"></p><button class="big" id="rX">Fold it away</button></div></section>
+<section class="scr" id="jour" hidden><div class="in"><h2>The torn diary</h2><div id="jT"></div><button class="big" id="jX">Back</button></div></section>
+<div id="load"><h1>Krampus Lane</h1><div class="track"><i id="bar"></i></div><div id="ltxt" role="status">Loading</div></div>
+<script>if(matchMedia('(pointer:coarse)').matches||/[?&]touch/.test(location.search))document.body.classList.add('t')</script>
+<script type="module">import('./game.js').catch(e=>{console.error(e);document.getElementById('ltxt').textContent='The game files didn’t load. Check your connection and reload.'})</script>
+</body></html>

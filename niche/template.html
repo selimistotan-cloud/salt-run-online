@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Iştoot Niche</title>
+<meta name="description" content="Seven games by Iştoot Niche, all on one page. Free to play on a phone, tablet or computer.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="{{SITE}}/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Iştoot Niche"><meta property="og:title" content="Iştoot Niche"><meta property="og:description" content="Seven games, all on one page. Free to play on a phone, tablet or computer."><meta property="og:url" content="{{SITE}}/"><meta property="og:image" content="{{SITE}}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/limelight.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{if(sessionStorage.getItem('niche-open'))document.documentElement.className='open';sessionStorage.setItem('niche-open',1)}catch(e){}</script>
+<style>
+/* A white palace front with gold trim. An arcade was first a row of arches, and a niche is an arched alcove in a wall: each game stands in its own. */
+@font-face{font-family:Limelight;src:url(/fonts/limelight.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Jost;src:url(/fonts/jost-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+100-24F,U+1E00-1EFF}
+@font-face{font-family:Jost;src:url(/fonts/jost.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-FF,U+131,U+2000-206F,U+20AC,U+2122}
+:root{color-scheme:light;--sh1:#eff1f5;--sh2:#dadde6;--sh3:#b9bdcb;--gold:#f2b01e;--hi:#ffe49a;--lo:#b97a0a;--edge:#6b4a10;--ink:#3b2706}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--gold)}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.5 Jost,"Century Gothic",Futura,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h2,h3,.name{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.1}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:6px}
+
+/* the name, and the cornice under it */
+.frieze{display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+.lockup{display:block;width:min(100%,740px,80vh);height:auto}
+.cornice{height:64px;margin-bottom:-26px;background:
+ linear-gradient(var(--gold),var(--gold)) 0 0/100% 4px no-repeat,
+ linear-gradient(var(--edge),var(--edge)) 0 4px/100% 1px no-repeat,
+ linear-gradient(#fff,var(--sh1)) 0 5px/100% 9px no-repeat,
+ repeating-linear-gradient(90deg,#fff 0 13px,var(--sh2) 13px 14px,var(--sh3) 14px 20px) 50% 14px/100% 11px no-repeat,
+ linear-gradient(var(--sh2),var(--sh2)) 0 25px/100% 1px no-repeat,
+ linear-gradient(#fff,#fff) 0 26px/100% 5px no-repeat,
+ linear-gradient(rgba(74,80,112,.26),rgba(74,80,112,0)) 0 31px/100% 33px no-repeat}
+
+/* the arches */
+.wall{overflow:hidden}
+.arcade{--gap:40px;--s:clamp(176px,31vh,350px);--ring:9px;--col:20px;--cap:86px;display:flex;align-items:flex-end;gap:var(--gap);max-width:1400px;margin:0 auto;padding:40px calc(var(--gap) + 6px) 0}
+.arch{display:block;position:relative;flex:1 1 0;container-type:inline-size;text-decoration:none;text-align:center}
+.arch.big{flex-grow:2.6}
+.bay{display:block;position:relative;height:calc(var(--s) + 90px);height:calc(var(--s) + 50cqw);border-radius:999px 999px 0 0;background:#1d1608;box-shadow:0 0 0 3px var(--gold),0 0 0 4px var(--edge),0 0 0 var(--ring) #fff,0 0 0 calc(var(--ring) + 1px) var(--sh3),3px 5px 12px calc(var(--ring) + 1px) rgba(74,80,112,.3)}
+.pic{position:absolute;inset:0;border-radius:inherit;overflow:hidden;perspective:900px}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 7px 10px 15px rgba(20,12,0,.62),inset -2px 0 0 rgba(255,255,255,.3)}
+.key{position:absolute;left:50%;top:-15px;width:22px;height:27px;margin-left:-11px;background:var(--edge);clip-path:polygon(0 0,100% 0,78% 100%,22% 100%)}
+.key::after{content:"";position:absolute;inset:1.5px 2px;background:linear-gradient(var(--hi),var(--gold) 60%,var(--lo));clip-path:inherit}
+.arch::before,.arch::after{content:"";position:absolute;bottom:var(--cap);width:var(--col);height:var(--s);background:
+ linear-gradient(var(--hi),var(--gold) 45%,var(--lo)) 50% 0/100% 9px no-repeat,
+ linear-gradient(var(--edge),var(--edge)) 50% 9px/70% 1px no-repeat,
+ linear-gradient(#fff,var(--sh2)) 50% 100%/100% 7px no-repeat,
+ linear-gradient(var(--gold),var(--lo)) 50% calc(100% - 7px)/76% 4px no-repeat,
+ linear-gradient(90deg,var(--sh3),#fff 34%,#fff 52%,var(--sh2) 80%,var(--sh3)) 50% 0/50% 100% no-repeat}
+.arch::before{left:calc((var(--gap) + var(--col))/-2)}
+.arch::after{right:calc((var(--gap) + var(--col))/-2)}
+.cap{display:block;position:relative;height:var(--cap);padding-top:22px}
+.cap::before{content:"";position:absolute;top:0;left:-100vw;right:-100vw;height:13px;background:linear-gradient(#fff 0 5px,var(--gold) 5px 8px,var(--edge) 8px 9px,var(--sh2) 9px,rgba(214,217,228,0));pointer-events:none}
+.name{display:block;font-size:19px;text-wrap:balance}
+.kind{display:block;font-size:15px;line-height:1.3;color:var(--edge);margin-top:3px}
+.big .name{font-size:32px;margin-inline:-30px}.big .kind{font-size:17px}
+.go{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-weight:600;font-size:20px;line-height:1;padding:15px 34px 16px;border-radius:999px;color:var(--ink);background:linear-gradient(var(--hi),var(--gold) 55%);box-shadow:0 0 0 2px var(--edge),0 5px 0 1px var(--edge),0 10px 18px rgba(0,0,0,.35);z-index:1}
+.arch:active .go{transform:translate(-50%,3px);box-shadow:0 0 0 2px var(--edge),0 2px 0 1px var(--edge)}
+.last{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);z-index:1;white-space:nowrap;font-weight:500;font-size:14px;line-height:1;padding:6px 12px 7px;border-radius:999px;background:#fff;box-shadow:0 0 0 2px var(--gold),0 0 0 3px var(--edge)}
+.last[hidden]{display:none}
+
+/* doors that open once per visit */
+.door{position:absolute;top:0;bottom:0;width:50.5%;z-index:1;background:linear-gradient(90deg,#fff,var(--sh1));box-shadow:inset 0 0 0 1px var(--sh3),inset 0 0 0 9px #fff,inset 0 0 0 11px var(--gold);backface-visibility:hidden}
+.door.l{left:0;transform-origin:0 50%;animation:l 1s cubic-bezier(.55,0,.25,1) calc(.45s + var(--i)*.11s) both}
+.door.r{right:0;transform-origin:100% 50%;animation:r 1s cubic-bezier(.55,0,.25,1) calc(.45s + var(--i)*.11s) both}
+.door::after{content:"";position:absolute;top:58%;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px var(--edge)}
+.door.l::after{right:4px}.door.r::after{left:4px}
+@keyframes l{80%{opacity:1}to{transform:rotateY(98deg);opacity:0;visibility:hidden}}
+@keyframes r{80%{opacity:1}to{transform:rotateY(-98deg);opacity:0;visibility:hidden}}
+.open .door{display:none}
+
+/* with a mouse, the arch you point at opens wider */
+@media(min-width:900px) and (hover:hover){
+ .arch{transition:flex-grow .45s cubic-bezier(.25,.7,.2,1)}
+ .arcade:has(.arch:not(.big):is(:hover,:focus-visible)) .big{flex-grow:1.5}
+ .arch:not(.big):is(:hover,:focus-visible){flex-grow:2.1}
+}
+/* tablet held upright: three arches, then four */
+@media(max-width:899px){
+ .arcade{--gap:34px;--s:min(25vh,250px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;row-gap:34px;padding-top:44px}
+ .big{grid-column:span 2;order:2}#powder{order:1}#kapow{order:3}#krampus{order:4}#hush{order:5}#brawl{order:6}#huesos{order:7}
+}
+/* phone: one big arch, then two rows of three */
+@media(max-width:599px){
+ body{font-size:16px}
+ .cornice{height:44px;margin-bottom:-14px;background-size:100% 3px,100% 1px,100% 5px,100% 8px,100% 1px,100% 3px,100% 26px;background-position:0 0,0 3px,0 4px,50% 9px,0 17px,0 18px,0 21px}
+ .arcade{--gap:24px;--ring:6px;--col:13px;--cap:80px;--s:92px;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px;padding:30px 24px 0}
+ .arch.big{--s:106px;--cap:80px;grid-column:1/-1;order:1}.big .pic img{object-position:50% 66%}.go{font-size:18px;padding:12px 28px 13px;bottom:12px}#powder{order:2}#krampus{order:3}#hush{order:4}#brawl{order:5}#huesos{order:6}#kapow{order:7}
+ .cap{padding-top:18px}.name{font-size:17px}.kind{font-size:14px;line-height:1.2;margin-top:2px}.big .name{font-size:29px}.big .kind{font-size:16px}
+ .key{width:16px;height:20px;margin-left:-8px;top:-10px}.last{font-size:13px;padding:5px 9px 6px;bottom:-10px}
+}
+
+/* steps down to the gold floor */
+.steps{height:42px;background:linear-gradient(#fff 0 4px,var(--sh2) 4px 5px,var(--sh1) 5px 14px,#fff 14px 18px,var(--sh2) 18px 19px,var(--sh1) 19px 28px,#fff 28px 32px,var(--edge) 32px 33px,var(--lo) 33px,var(--gold))}
+.floor{background:var(--gold);padding:clamp(26px,4vw,48px) max(5vw,20px,env(safe-area-inset-right)) calc(34px + env(safe-area-inset-bottom)) max(5vw,20px,env(safe-area-inset-left))}
+.floor>*{max-width:1080px;margin-inline:auto}
+h2{font-size:clamp(28px,4vw,38px)}
+.list{list-style:none;margin-top:18px;border-top:2px solid var(--edge)}
+.list li{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,6fr) auto;gap:6px 28px;align-items:center;padding:18px 0;border-bottom:2px solid var(--edge)}
+.list h3{font-size:24px}
+.list p{max-width:58ch}
+.do{display:flex;gap:10px}
+.btn{font:600 17px/1 Jost,"Century Gothic",Futura,system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--edge);border-radius:999px;min-height:46px;padding:0 22px 1px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.btn.alt{background:none}
+.btn:hover{background:#fff6dc}.btn.alt:hover{background:#ffc94b}
+.btn:active{transform:translateY(2px)}
+.floor .save{margin-top:22px}
+@media(max-width:760px){.list li{grid-template-columns:minmax(0,1fr) auto;gap:8px 14px}.list p{grid-column:1/-1;grid-row:2}.btn{padding:0 17px 1px;font-size:16px;min-height:44px}.list h3{font-size:21px}}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-weight:500;white-space:nowrap;z-index:5}
+#toast[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.door{display:none}}
+</style>
+</head>
+<body>
+<header>
+<h1 class="frieze">{{LOCKUP}}</h1>
+<div class="cornice"></div>
+</header>
+<nav class="wall" aria-label="Games"><div class="arcade">
+{{ARCHES}}
+</div></nav>
+<div class="steps"></div>
+<main class="floor">
+<h2>About the games</h2>
+<ul class="list">
+{{LIST}}
+</ul>
+<p class="save">Your progress is saved in the browser you play in, so keep using the same device to carry on.</p>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const toast=document.getElementById('toast');let t;
+const say=m=>{toast.textContent=m;toast.hidden=false;clearTimeout(t);t=setTimeout(()=>toast.hidden=true,2600)};
+// every game page notes itself, so the arch you came from can say so
+const mark=()=>{let id='';try{id=localStorage.getItem('niche-last')||''}catch(e){}document.querySelectorAll('.arch').forEach(a=>{const l=a.querySelector('.last'),on=a.id===id;if(l)l.hidden=!on})};
+mark();addEventListener('pageshow',mark);
+document.querySelectorAll('[data-share]').forEach(b=>b.addEventListener('click',async()=>{
+ const url=location.origin+'/'+b.dataset.share+'/',title=b.dataset.name;
+ try{if(navigator.share)await navigator.share({title,url});else{await navigator.clipboard.writeText(url);say('Link copied')}}
+ catch(e){if(e.name!=='AbortError')say(url.replace(/^https?:\/\//,''))}
+}));
+}
+</script>
+</body>
+</html>
