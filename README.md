@@ -10,5 +10,6 @@ All Iştoot Studios browser games in one place, plus the 4-player online server 
 - `/ws-crew` : WebSocket server for Sabotage Station rooms (`crew-server.js`)
 - `/kapow` : shortcut to Kapow Bazaar (3D brawler: 25 heroes with 3 power-ups each, 50 skins, 7 modes, 14 maps)
 - `/ws-kapow` : WebSocket server for Kapow Bazaar rooms (`kapow-server.js`, rules in `public/lib/kapow-core.js`)
+- `/powder` : shortcut to Powder Panic (3D snowboard race)
 
 Run locally: `npm install && npm start`, then open http://localhost:10000
