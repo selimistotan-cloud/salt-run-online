@@ -1,12 +1,15 @@
 // Kapow Bazaar art: every hero, skin, prop and projectile is built from simple shapes in code.
 import * as T from './three.module.min.js';
 const V = new T.Vector3(), M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), NM = new T.Matrix3(), C = new T.Color();
-function roundBox() { const g = new T.BoxGeometry(1, 1, 1, 4, 4, 4), p = g.attributes.position, n = g.attributes.normal, r = .16, h = .5-r; for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i); const c = V.clone().clampScalar(-h, h), d = V.clone().sub(c).normalize(); p.setXYZ(i, c.x+d.x*r, c.y+d.y*r, c.z+d.z*r); n.setXYZ(i, d.x, d.y, d.z); } return g; }
+function roundBox(sg = 4) { const g = new T.BoxGeometry(1, 1, 1, sg, sg, sg), p = g.attributes.position, n = g.attributes.normal, r = .16, h = .5-r; for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i); const c = V.clone().clampScalar(-h, h), d = V.clone().sub(c).normalize(); p.setXYZ(i, c.x+d.x*r, c.y+d.y*r, c.z+d.z*r); n.setXYZ(i, d.x, d.y, d.z); } return g; }
 const cyl = (a, b, h, s = 14, o = false) => new T.CylinderGeometry(a, b, h, s, 1, o);
 export const G = { ball: new T.SphereGeometry(1, 16, 12), lo: new T.IcosahedronGeometry(1, 1), cyl: cyl(1, 1, 1), tap: cyl(.72, 1, 1), flare: cyl(1, .7, 1), cone: cyl(0, 1, 1), hex: cyl(1, 1, 1, 6), box: roundBox(), cube: new T.BoxGeometry(1, 1, 1), tor: new T.TorusGeometry(1, .32, 9, 20), thin: new T.TorusGeometry(1, .12, 7, 22), arc: new T.TorusGeometry(1, .3, 8, 14, Math.PI), half: new T.SphereGeometry(1, 16, 8, 0, Math.PI*2, 0, Math.PI/2), oct: new T.OctahedronGeometry(1), spike: cyl(0, 1, 1, 6) };
+const GL = { ...G, ball: new T.SphereGeometry(1, 9, 6), lo: new T.IcosahedronGeometry(1, 0), cyl: cyl(1, 1, 1, 9), tap: cyl(.72, 1, 1, 9), flare: cyl(1, .7, 1, 9), cone: cyl(0, 1, 1, 8), box: roundBox(2), tor: new T.TorusGeometry(1, .32, 5, 12), thin: new T.TorusGeometry(1, .12, 4, 14), arc: new T.TorusGeometry(1, .3, 5, 9, Math.PI), half: new T.SphereGeometry(1, 10, 4, 0, Math.PI*2, 0, Math.PI/2), spike: cyl(0, 1, 1, 4) };
+const GT = { ...GL, ball: new T.SphereGeometry(1, 7, 4), cyl: cyl(1, 1, 1, 7), box: G.cube };
+let LOD = G; export const lod = k => { LOD = k === 2 ? GT : k ? GL : G; };
 export class Build {
   constructor() { this.p = []; this.off = [0, 0, 0]; }
-  add(g, col, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) { this.p.push([G[g], col, x+this.off[0], y+this.off[1], z+this.off[2], sx, sy, sz, rx, ry, rz]); return this; }
+  add(g, col, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) { this.p.push([LOD[g], col, x+this.off[0], y+this.off[1], z+this.off[2], sx, sy, sz, rx, ry, rz]); return this; }
   geo() {
     let nv = 0, ni = 0; for (const a of this.p) { nv += a[0].attributes.position.count; ni += a[0].index ? a[0].index.count : a[0].attributes.position.count; }
     const P = new Float32Array(nv*3), N = new Float32Array(nv*3), K = new Float32Array(nv*3), O = new Float32Array(nv*3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, k = 0;
@@ -218,9 +221,9 @@ function back(b, k, p) {
   }; if (f[k]) f[k]();
 }
 const cache = new Map();
-export function heroGeo(id, skin) {
-  const key = id+skin; if (cache.has(key)) return cache.get(key);
-  const o = lookOf(id, skin), p = o.pal, [sk, hr, m, s, a, t] = p, b = new Build(), hy = 1.06, cat = o.b === 'cat', ride = o.back === 'carpet'; let w = .27;
+export function heroGeo(id, skin, light) {
+  const key = id+skin+(light ? 'l' : ''); if (cache.has(key)) return cache.get(key);
+  lod(light ? 1 : 0); const o = lookOf(id, skin), p = o.pal, [sk, hr, m, s, a, t] = p, b = new Build(), hy = 1.06, cat = o.b === 'cat', ride = o.back === 'carpet'; let w = .27;
   if (ride) b.off[1] = .12;
   if (o.b === 'slim') b.add('tap', m, 0, .5, 0, .28, .42, .23).add('cyl', a, 0, .36, 0, .27, .07, .225).add('box', s, 0, .54, .19, .16, .3, .08);
   if (o.b === 'round') { w = .33; b.add('ball', m, 0, .48, 0, .36, .33, .32).add('ball', s, 0, .44, .08, .29, .27, .27).add('box', s, 0, .66, .22, .24, .14, .08); }
@@ -241,11 +244,11 @@ export function heroGeo(id, skin) {
   const leg = x => { const l = new Build(); if (o.b === 'top') l.add('ball', a, 0, .1, 0, .04); else if (o.b === 'gull') l.add('cyl', t, 0, -.1, 0, .035, .2, .035).add('ball', t, 0, -.2, .07, .11, .03, .14); else l.add('cyl', t, 0, -.07, 0, .11, .2, .11).add('ball', cat ? s : '#3a2630', 0, -.17, .05, .12, .08, .17); return l.geo(); };
   const r = { body: b.geo(), arm: arm.geo(), legL: leg(-1), legR: leg(1), w, sc: o.sc, ride: null, look: o };
   if (ride) { const c = new Build(); back(c, 'carpet', p); r.ride = c.geo(); }
-  cache.set(key, r); return r;
+  lod(0); for (const q of [r.body, r.arm, r.legL, r.legR, r.ride]) if (q) q.userData.keep = 1; cache.set(key, r); return r;
 }
-export function makeHero(id, skin) {
-  const g = heroGeo(id, skin), root = new T.Group(), mat = toon(), inner = new T.Group(); root.add(inner);
-  const part = (geo, x, y, z) => { const h = new T.Group(); h.position.set(x, y, z); const a = new T.Mesh(geo, mat); a.castShadow = true; const o = new T.Mesh(geo, outline); h.add(a, o); inner.add(h); return h; };
+export function makeHero(id, skin, light) {
+  const g = heroGeo(id, skin, light), root = new T.Group(), mat = toon(), inner = new T.Group(); root.add(inner);
+  const part = (geo, x, y, z) => { const h = new T.Group(); h.position.set(x, y, z); const a = new T.Mesh(geo, mat); a.castShadow = !light; const o = new T.Mesh(geo, outline); h.add(a, o); inner.add(h); return h; };
   const o = { root, inner, mat, body: part(g.body, 0, 0, 0), arm: part(g.arm, g.w+.08, .44+(g.ride ? .12 : 0), .16), legL: part(g.legL, -.13, .25, 0), legR: part(g.legR, .13, .25, 0), ride: g.ride ? part(g.ride, 0, 0, 0) : null, sc: g.sc, walk: 0, robe: false };
   if (g.ride) { o.legL.position.set(-.13, .3, .1); o.legR.position.set(.13, .3, .1); o.legL.rotation.x = o.legR.rotation.x = -1.2; }
   inner.scale.setScalar(g.sc); return o;
@@ -258,7 +261,7 @@ export function animate(o, dt, speed, act, t) { // act: 0..1 attack swing remain
 }
 
 /* ---------- other actors ---------- */
-const one = (fn, mat) => { let g; return () => { g ??= (() => { const b = new Build(); fn(b); return b.geo(); })(); const r = new T.Group(), m = new T.Mesh(g, mat ? mat : toon()); m.castShadow = true; r.add(m, new T.Mesh(g, outline)); r.userData.m = m; return r; }; };
+const one = (fn, mat) => { let g; return () => { g ??= (() => { lod(1); const b = new Build(); fn(b); const q = b.geo(); q.userData.keep = 1; lod(0); return q; })(); const r = new T.Group(), m = new T.Mesh(g, mat ? mat : toon()); r.add(m, new T.Mesh(g, outline)); r.userData.m = m; return r; }; };
 export const actors = {
   turret: one(b => b.add('cyl', '#7a4a28', 0, .1, 0, .4, .2, .4).add('box', '#a8653a', 0, .55, 0, .56, .7, .44).add('cone', '#c0392b', 0, 1.06, 0, .5, .4, .42).add('cyl', '#fff6df', 0, .6, .23, .19, .04, .19, 1.57).add('box', '#22222c', 0, .66, .26, .025, .13, .02).add('box', '#22222c', .05, .6, .26, .1, .025, .02).add('cyl', '#5a6472', 0, .33, .32, .07, .3, .07, 1.57).add('ball', '#ffd21f', 0, .92, .24, .1).add('cone', '#ff8a1f', 0, .92, .37, .05, .12, .05, 1.57)),
   pet: one(b => { for (let i = 0; i < 4; i++) b.add('tor', i%2 ? '#1f7a55' : '#2f9a5f', 0, .12+i*.12, -.12, .36-i*.06, .36-i*.06, .34, 1.57); b.add('ball', '#2f9a5f', 0, .78, .02, .14, .34, .12, -.15).add('ball', '#2f9a5f', 0, .95, -.02, .38, .34, .1).add('ball', '#f2d25c', 0, .92, .05, .22, .24, .07).add('ball', '#2f9a5f', 0, 1.2, .16, .2, .15, .26).add('ball', '#ffffff', .1, 1.28, .32, .06).add('ball', '#ffffff', -.1, 1.28, .32, .06).add('ball', '#c0101a', .1, 1.28, .37, .03).add('ball', '#c0101a', -.1, 1.28, .37, .03).add('box', '#e8322e', 0, 1.14, .5, .03, .02, .2); }),
@@ -304,7 +307,7 @@ export const THEMES = {
   bath:    { bg: '#0f4a52', f: ['#e6f2ec', '#c5e4e0'], gr: '#58a8a8', sun: '#ffffff', si: 2.4, amb: '#b0e8e8', ai: 1.5, wall: 'column', out: '#2f8a8f', bush: ['#e88aa8', '#f5a8c0', '#c86a8c'], water: '#38c8d8' }
 };
 export function wallGeo(kind, v) {
-  const b = new Build();
+  lod(2); const b = new Build();
   if (kind === 'stall') { const c = [['#c9382f', '#fff0d8'], ['#2f7f8a', '#fff0d8'], ['#e09a2a', '#fff6e0']][v]; b.add('cube', '#8a5434', 0, .36, 0, .98, .72, .98).add('cube', '#a86a42', 0, .72, 0, 1, .08, 1); for (let i = 0; i < 4; i++) b.add('cube', c[i%2], -.375+i*.25, 1.02, 0, .25, .1, 1.02, .0); b.add('ball', ['#e8453c', '#f2a02a', '#7fb84a'][v], .22, .82, .3, .13).add('ball', '#f2c23a', -.05, .82, .32, .12).add('ball', '#b04a8a', -.28, .82, .28, .12).add('cube', '#6a3c24', -.44, .88, -.44, .07, .34, .07).add('cube', '#6a3c24', .44, .88, -.44, .07, .34, .07).add('cube', '#6a3c24', .44, .88, .44, .07, .34, .07).add('cube', '#6a3c24', -.44, .88, .44, .07, .34, .07); }
   if (kind === 'hedge') { b.add('cube', '#e8dcc0', 0, .2, 0, 1, .4, 1).add('cube', '#cdbd98', 0, .4, 0, 1.02, .06, 1.02).add('box', '#3f8a44', 0, .74, 0, .98, .72, .98).add('box', '#54a552', 0, 1.02, 0, .84, .24, .84); const c = ['#ff7a9a', '#fff0a0', '#ffffff'][v]; for (const [x, y, z] of [[.3, 1.13, .2], [-.25, 1.14, .3], [0, 1.15, -.28], [.4, .8, .48], [-.35, .7, .5]]) b.add('ball', c, x, y, z, .08, .06, .08); }
   if (kind === 'chimney') { b.add('cube', '#a85a4a', 0, .5, 0, .98, 1, .98).add('cube', '#7a3a3a', 0, .3, 0, 1, .06, 1).add('cube', '#7a3a3a', 0, .62, 0, 1, .06, 1).add('cube', '#d08a6a', 0, 1.02, 0, 1.04, .12, 1.04); if (v) b.add('cyl', '#c9704a', .2, 1.22, .1, .13, .3, .13).add('cyl', '#c9704a', -.2, 1.18, -.1, .13, .24, .13); if (v !== 1) b.add('box', '#ffd86a', 0, .48, .48, .3, .34, .05); }
@@ -312,9 +315,9 @@ export function wallGeo(kind, v) {
   if (kind === 'crates') { const c = ['#3f7fae', '#c96a3a', '#5a9a6a'][v]; b.add('cube', c, 0, .5, 0, .96, 1, .96); for (const x of [-.44, .44]) for (const z of [-.44, .44]) b.add('cube', '#e8d8b8', x, .5, z, .12, 1.04, .12); b.add('cube', '#e8d8b8', 0, .98, .44, 1, .1, .12).add('cube', '#e8d8b8', 0, .98, -.44, 1, .1, .12).add('cube', '#e8d8b8', .44, .98, 0, .12, .1, 1).add('cube', '#e8d8b8', -.44, .98, 0, .12, .1, 1).add('cube', '#e8d8b8', 0, .5, .48, .1, 1.1, .04, 0, 0, .7); }
   if (kind === 'vat') b.add('cube', '#4a3a3a', 0, .1, 0, 1, .2, 1).add('cyl', '#d08040', 0, .56, 0, .47, .8, .47).add('cyl', '#f0b070', 0, .36, 0, .49, .07, .49).add('cyl', '#f0b070', 0, .78, 0, .49, .07, .49).add('cyl', '#8a4a24', 0, .98, 0, .42, .08, .42).add(v === 0 ? 'cyl' : 'ball', v === 0 ? '#ff9a3a' : '#e89a58', 0, 1.02, 0, .34, v === 0 ? .04 : .22, .34);
   if (kind === 'column') b.add('cube', '#f2ede0', 0, .1, 0, 1, .2, 1).add('cyl', '#ffffff', 0, .55, 0, .38, .8, .38).add('cube', '#f2ede0', 0, 1, 0, 1, .2, 1).add('cube', ['#2a8a9a', '#d9a441', '#2463c4'][v], 0, 1.11, 0, .7, .06, .7).add('cyl', '#d9a441', 0, .25, 0, .42, .08, .42);
-  return b.geo();
+  lod(0); return b.geo();
 }
-export function bushGeo(c) { const b = new Build(); let s = 7; const r = () => (s = (s*16807)%2147483647)/2147483647; for (let i = 0; i < 13; i++) { const x = (i%4-1.5)*.27+(r()-.5)*.12, z = ((i>>2)-1.2)*.3+(r()-.5)*.1; b.add('spike', c[i%3], x, .42, z, .17, .84+r()*.24, .17, (r()-.5)*.35, r()*3, (r()-.5)*.35); } return b.geo(); }
+export function bushGeo(c) { lod(1); const b = new Build(); lod(0); let s = 7; const r = () => (s = (s*16807)%2147483647)/2147483647; for (let i = 0; i < 13; i++) { const x = (i%4-1.5)*.27+(r()-.5)*.12, z = ((i>>2)-1.2)*.3+(r()-.5)*.1; b.add('spike', c[i%3], x, .42, z, .17, .84+r()*.24, .17, (r()-.5)*.35, r()*3, (r()-.5)*.35); } return b.geo(); }
 export function floorTex(M, th, map) {
   const px = 48, cv = document.createElement('canvas'); cv.width = M.W*px; cv.height = M.H*px; const g = cv.getContext('2d'); let s = 11; const r = () => (s = (s*16807)%2147483647)/2147483647;
   const name = map.theme;

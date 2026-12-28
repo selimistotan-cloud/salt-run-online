@@ -115,6 +115,12 @@ const POWERS = {
 };
 const merge = (b, c) => { const o = { ...b }; for (const k in c) o[k] = c[k] && typeof c[k] === 'object' ? merge(b[k] || {}, c[k]) : c[k]; return o; };
 const SPECS = HEROES.map(h => POWERS[h.id].map(p => { const m = p[2]; return { ...h, hp: h.hp, spd: h.spd*(m.spd||1), rl: h.rl*(m.rl||1), atk: merge(h.atk, m.a), sup: merge(h.sup, m.s), x: m.x || {}, pn: p[0], pd: p[1] }; }));
+// Feel: quicker reloads, faster shots, slightly bigger hits, and more health to balance it.
+const zip = a => { if (!a) return a; const o = { ...a }; if (o.k === 'shot') { o.spd *= 1.3; o.r += .06; } if (o.k === 'lob') { o.air *= .72; o.r += .1; } if (o.k === 'melee') { o.rng += .25; o.arc += .2; } if (o.atk) o.atk = zip(o.atk); return o; };
+const feel = h => { h.rl *= .7; h.hp = Math.round(h.hp*1.2/50)*50; h.atk = zip(h.atk); h.sup = zip(h.sup); return h; };
+HEROES.forEach(feel); SPECS.forEach(a => a.forEach(feel));
+// Easy, Normal, Hard. Enemy bots only; teammates always play at Normal.
+const LV = { react: [1.5, 1.1, .55], err: [.38, .25, .11], lead: [.2, .6, .9], sup: [.6, 1.7, 2.2], load: [.55, .8, 1], toYou: [.5, .66, 1], toMates: [.7, .9, 1], fromYou: [1.25, 1.15, 1], boss: [.95, 1.2, 1.4] };
 const spec = (h, p) => SPECS[h][p] || SPECS[h][0], specOf = u => spec(u.hero, u.pw|0);
 const isLow = u => u.hp < u.max*.4;
 
@@ -183,13 +189,14 @@ function create(mapI, players, opt = {}) {
     let sp, tm = p.tm;
     if (N === 10) { sp = all[i]; tm = i + 10; } else sp = (tm ? M.sp1 : M.sp0)[si[tm]++ % 3];
     const u = addUnit(S, 'hero', tm, sp[0], sp[1], HEROES[p.hero].hp);
-    u.hero = p.hero; u.skin = p.skin | 0; u.pw = p.pw | 0; u.sup = specOf(u).x.sup0 || 0; u.name = p.name; u.bot = !p.human; u.pid = p.pid; u.sx = sp[0]; u.sy = sp[1]; u.dir = tm === 0 ? -Math.PI/2 : tm === 1 ? Math.PI/2 : Math.atan2(M.c[1]-sp[1], M.c[0]-sp[0]);
+    u.hero = p.hero; u.skin = p.skin | 0; u.pw = p.pw | 0; u.sup = specOf(u).x.sup0 || 0; u.name = p.name; u.bot = !p.human; u.hum = !!p.human; u.pid = p.pid; u.sx = sp[0]; u.sy = sp[1]; u.dir = tm === 0 ? -Math.PI/2 : tm === 1 ? Math.PI/2 : Math.atan2(M.c[1]-sp[1], M.c[0]-sp[0]);
   });
+  { const side = new Set(S.units.filter(u => u.hum).map(u => u.tm)); for (const u of S.units) u.lv = side.has(u.tm) && N !== 10 ? 1 : S.lvl; }
   if (mode.id === 'vault') M.vaults.forEach(p => { addUnit(S, 'vault', p[1] < M.H/2 ? 1 : 0, p[0], p[1], 34000).rad = .9; });
   if (mode.id === 'stand') { M.crates.forEach(p => { addUnit(S, 'crate', -2, p[0], p[1], 4500).rad = .5; }); S.storm = { r: M.W * .75 }; }
   if (mode.id === 'melon') S.ball = { x: M.c[0], y: M.c[1], vx: 0, vy: 0, h: 0, cd: 0, last: 0 };
   if (mode.id === 'eye') S.items.push({ id: S.nid++, k: 'bead', x: M.c[0], y: M.c[1] });
-  if (mode.id === 'boss') { const b = addUnit(S, 'boss', 1, M.c[0], 5.5, 50000*N); b.rad = 1.15; b.spd = 1.9; b.cd = 3; b.pat = 0; b.rage = 0; b.dir = Math.PI/2; }
+  if (mode.id === 'boss') { const b = addUnit(S, 'boss', 1, M.c[0], 5.5, 50000*N*LV.boss[S.lvl]); b.rad = 1.15; b.spd = 1.9; b.cd = 3; b.pat = 0; b.rage = 0; b.dir = Math.PI/2; }
   return S;
 }
 function addUnit(S, kind, tm, x, y, hp) {
@@ -230,7 +237,10 @@ function hurt(S, u, dmg, sid, isSup) {
   if (u.dead || air(u) || u.safe > 0 || S.over || dmg <= 0) return;
   if (u.shT > 0) dmg *= 1 - u.sh;
   if (u.kind === 'hero') dmg *= S.mode === 'stand' ? .42 : S.mode === 'boss' ? .72 : 1;
-  const src = credit(S, sid), X = u.kind === 'hero' ? specOf(u).x : {}, Y = src && src !== u && src.kind === 'hero' ? specOf(src).x : {};
+  const src = credit(S, sid), foe = src && src !== u && src.tm !== u.tm;
+  if (foe && u.kind === 'hero' && !src.hum) dmg *= u.hum ? LV.toYou[S.lvl] : src.lv === undefined || src.lv === S.lvl ? LV.toMates[S.lvl] : 1;
+  if (foe && src.hum && !u.hum) dmg *= LV.fromYou[S.lvl];
+  const X = u.kind === 'hero' ? specOf(u).x : {}, Y = src && src !== u && src.kind === 'hero' ? specOf(src).x : {};
   if (X.tank) dmg *= 1-X.tank; if (X.low && X.low.sh && isLow(u)) dmg *= 1-X.low.sh;
   if (Y.far && hyp(src.x-u.x, src.y-u.y) > 5.5) dmg *= 1+Y.far;
   if (X.last && !u.saved && dmg >= u.hp) { u.saved = true; dmg = Math.max(0, u.hp-1); u.safe = 1.2; u.burn = 0; S.ev.push(['x', u.id]); }
@@ -256,7 +266,7 @@ function kill(S, u, src) {
     if (alive.length === 1) { alive[0].rank = 1; finish(S, alive[0].tm); }
     return;
   }
-  u.resp = S.mode === 'boss' ? 7 : 4;
+  u.resp = S.mode === 'boss' ? 6 : 3;
   if (S.mode === 'boss' && !S.units.some(v => v.kind === 'hero' && !v.dead)) finish(S, 1);
 }
 function finish(S, w) { if (S.over) return; S.over = { win: w, t: S.t }; S.ev.push(['end', w]); }
@@ -302,7 +312,7 @@ function doPend(S, p) {
     const n = a.n||1, full = a.spread === TAU;
     for (let j = 0; j < n; j++) {
       let an = p.ang + (n > 1 ? a.spread*(j/(full ? n : n-1) - .5) : 0) + (a.jit ? (rnd()-.5)*a.jit*2 : 0);
-      S.bullets.push({ id: S.nid++, o: u.id, tm: u.tm, x: u.x+Math.cos(p.ang)*.35, y: u.y+Math.sin(p.ang)*.35, vx: Math.cos(an)*a.spd, vy: Math.sin(an)*a.spd, l: a.rng, a, hit: [], sup: p.sup, mul, b: a.bounce||0 });
+      S.bullets.push({ id: S.nid++, o: u.id, tm: u.tm, x: u.x+Math.cos(p.ang)*.35, y: u.y+Math.sin(p.ang)*.35, vx: Math.cos(an)*a.spd, vy: Math.sin(an)*a.spd, l: a.rng, a, hit: [], sup: p.sup, mul, b: a.bounce||0, hum: u.hum && !u.bot });
     }
   } else if (a.k === 'melee') {
     S.ev.push(['m', u.id, r2(p.ang), a.rng, a.arc, p.i]);
@@ -331,13 +341,21 @@ function autoAim(S, u, a, err) {
   return { ang: Math.atan2(ty-u.y, tx-u.x), dist: hyp(tx-u.x, ty-u.y), e: best, d };
 }
 // ang === null means auto-aim
+function assist(S, u, a, ang, dist) {
+  if (!u.hum || u.bot || a.k === 'nova') return [ang, dist];
+  if (a.k === 'lob') { const x = u.x+Math.cos(ang)*Math.min(dist ?? a.rng, a.rng), y = u.y+Math.sin(ang)*Math.min(dist ?? a.rng, a.rng); let b = null, bd = 1.5; for (const e of S.units) if (!e.dead && e.tm !== u.tm && !air(e) && visible(S, u.tm, e)) { const d = hyp(e.x-x, e.y-y); if (d < bd) { bd = d; b = e; } } if (!b) return [ang, dist]; const v = (b.rspd||0)*a.air*.7, X = b.x+b.mx*v, Y = b.y+b.my*v; return [Math.atan2(Y-u.y, X-u.x), hyp(X-u.x, Y-u.y)]; }
+  let b = null, bs = 1; for (const e of S.units) { if (e.dead || e.tm === u.tm || air(e) || !visible(S, u.tm, e)) continue; const d = hyp(e.x-u.x, e.y-u.y); if (d > rngOf(a)+.8) continue; const T = a.k === 'shot' ? d/a.spd*.85 : 0, X = e.x+e.mx*(e.rspd||0)*T, Y = e.y+e.my*(e.rspd||0)*T, q = Math.atan2(Y-u.y, X-u.x), off = Math.abs(((q-ang+Math.PI*3)%TAU)-Math.PI)/(.17+e.rad*.8/Math.max(1, d)); if (off < bs && (a.k !== 'shot' || los(S, u.x, u.y, e.x, e.y))) { bs = off; b = q; } }
+  return [b === null ? ang : b, dist];
+}
+const later = (u, sup, ang, dist) => { if (u.hum && !u.bot) u.q = { sup, ang, dist, t: .4 }; return false; };
 function attack(S, u, ang, dist) {
   if (!u || u.dead || S.pre > 0 || S.over || u.stun > 0 || u.dash || u.jump) return false;
   const a = specOf(u).atk;
   if (S.ball && S.ball.h === u.id) { if (ang === null) { const gy = u.tm === 0 ? .5 : S.M.H-.5; ang = Math.atan2(gy-u.y, S.M.c[0]-u.x); } kick(S, u, ang, 13); return true; }
-  if (u.ammo < 1 || u.atkT > 0) return false;
+  if (u.ammo < 1 || u.atkT > 0) return later(u, 0, ang, dist);
+  u.q = null; if (ang !== null) [ang, dist] = assist(S, u, a, ang, dist);
   if (ang === null) { const q = autoAim(S, u, a); ang = q.ang; dist = q.dist; }
-  u.ammo -= 1; u.atkT = .28 + ((a.burst||1)-1)*(a.gap||0); u.rev = 1.4; u.calm = Math.min(u.calm, 1); u.inv = 0; u.dir = ang; u.face = .45; u.safe = 0;
+  u.ammo -= 1; u.atkT = .17 + ((a.burst||1)-1)*(a.gap||0); u.rev = 1.4; u.calm = Math.min(u.calm, 1); u.inv = 0; u.dir = ang; u.face = .45; u.safe = 0;
   S.ev.push(['a', u.id, 0]); launch(S, u, a, ang, dist ?? a.rng, false); return true;
 }
 function useSuper(S, u, ang, dist) {
@@ -345,6 +363,7 @@ function useSuper(S, u, ang, dist) {
   const a = specOf(u).sup;
   if (S.ball && S.ball.h === u.id) kick(S, u, ang === null ? u.dir : ang, 8);
   if (ang === null) { const q = autoAim(S, u, a); ang = q.ang; dist = q.dist; if (q.none && (a.k === 'dash' || a.k === 'jump')) dist = rngOf(a); if (q.none && a.heal) dist = 0; }
+  else if (a.k === 'shot' || a.k === 'lob') [ang, dist] = assist(S, u, a, ang, dist);
   u.sup = 0; u.rev = 1.4; u.dir = ang; u.face = .5; u.safe = 0; S.ev.push(['a', u.id, 1]); launch(S, u, a, ang, dist ?? rngOf(a), true); const F = specOf(u).x.after; if (F) { if (F.spd) { u.spT = F.t; u.sp = F.spd; } if (F.sh) { u.shT = F.t; u.sh = F.sh; } S.ev.push(['x', u.id]); } return true;
 }
 function kick(S, u, ang, v) { const b = S.ball; b.h = 0; b.x = u.x; b.y = u.y; b.vx = Math.cos(ang)*v; b.vy = Math.sin(ang)*v; b.cd = .4; b.last = u.id; u.dir = ang; u.face = .4; u.atkT = .3; u.rev = 1; S.ev.push(['b', u.id]); }
@@ -373,13 +392,13 @@ function stepUnit(S, u, dt) {
   if (u.hotT > 0) { u.ht = (u.ht||0)+dt; if (u.ht > .5) { u.ht = 0; heal(S, u, u.hot*.5); } }
   if (u.spinT > 0) { u.st = (u.st||0)+dt; if (u.st > .25) { u.st = 0; splash(S, u.id, u.tm, u.x, u.y, u.spin.r, { dmg: u.spin.dps*.25 }, mulOf(u), true); } }
   if (u.kind === 'hero') {
-    const H = specOf(u);
-    if (u.ammo < 3) u.ammo = Math.min(3, u.ammo+dt/H.rl);
+    const H = specOf(u); if (u.q) { const q = u.q; if ((q.t -= dt) < 0) u.q = null; else if (u.ammo >= 1 && !(u.atkT > 0)) attack(S, u, q.ang, q.dist); }
+    if (u.ammo < 3) u.ammo = Math.min(3, u.ammo+dt/H.rl*(u.bot && u.lv === S.lvl ? LV.load[S.lvl] : 1));
     if (H.x.bush && H.x.bush.heal && cell(S, u.x, u.y) === 2) { u.bh = (u.bh||0)+dt; if (u.bh > 1) { u.bh = 0; heal(S, u, H.x.bush.heal); } }
     if (H.x.aura) { u.au = (u.au||0)+dt; if (u.au > 1) { u.au = 0; for (const m of S.units) if (m !== u && m.kind === 'hero' && m.tm === u.tm && !m.dead && hyp(m.x-u.x, m.y-u.y) < H.x.aura.r) heal(S, m, H.x.aura.heal, u); } }
-    if (u.calm > (H.x.calm || 3) && u.hp < u.max) { u.rt = (u.rt||0)+dt; if (u.rt > .8) { u.rt = 0; heal(S, u, u.max*.13); } }
+    if (u.calm > (H.x.calm || 3)*(u.hum && S.lvl === 0 ? .7 : 1) && u.hp < u.max) { u.rt = (u.rt||0)+dt; if (u.rt > .8) { u.rt = 0; heal(S, u, u.max*.13); } }
     if (S.storm) { if (hyp(u.x-S.M.c[0], u.y-S.M.c[1]) > S.storm.r) { u.gt = (u.gt||0)+dt; if (u.gt > .6) { u.gt = 0; hurt(S, u, 700+S.t*6, 0); if (u.dead) return; } } }
-    if (u.bot) think(S, u, dt);
+    if (u.bot || u.auto) think(S, u, dt);
   } else if (u.kind === 'turret') { if ((u.life -= dt) < 0) return kill(S, u, null); if ((u.cd -= dt) < 0) { const q = autoAim(S, u, u.a.atk); if (!q.none) { u.cd = u.a.every; u.dir = q.ang; doPend(S, { u: u.id, a: u.a.atk, ang: q.ang, dist: q.dist, sup: true, i: 0 }); } } return; }
   else if (u.kind === 'pet') petThink(S, u, dt);
   else if (u.kind === 'boss') bossThink(S, u, dt);
@@ -414,7 +433,7 @@ function stepShots(S, dt) {
       for (const u of S.units) {
         if (u.dead || u.id === b.o || b.hit.includes(u.id) || air(u)) continue;
         if (u.tm === b.tm && !(a.heal && u.kind === 'hero' && u.hp < u.max)) continue;
-        if (hyp(u.x-b.x, u.y-b.y) < a.r+u.rad) {
+        if (hyp(u.x-b.x, u.y-b.y) < a.r+u.rad+(b.hum && u.tm !== b.tm ? .1 : 0)) {
           b.hit.push(u.id); hit(S, b.o, b.tm, u, a, b.mul, b.x-b.vx*.08, b.y-b.vy*.08, b.sup);
           if (a.knock < 0) { const o = byId(S, b.o); if (o && !tough(u)) { const dx = o.x-u.x, dy = o.y-u.y, d = hyp(dx, dy)||1; u.kx = dx/d*13; u.ky = dy/d*13; } }
           if (a.chain) { let from = u, done = [u.id]; for (let c = 0; c < a.chain.n; c++) { let e = null, bd = a.chain.r; for (const q of S.units) if (!q.dead && q.tm !== b.tm && !done.includes(q.id)) { const d = hyp(q.x-from.x, q.y-from.y); if (d < bd) { bd = d; e = q; } } if (!e) break; done.push(e.id); S.ev.push(['c', from.id, e.id]); hit(S, b.o, b.tm, e, { dmg: a.chain.dmg }, b.mul, 0, 0, b.sup); from = e; } }
@@ -534,11 +553,11 @@ function think(S, u, dt) {
   if (u.stun > 0 || u.dash || u.jump) return;
   if (S.ball && S.ball.h === u.id) { const gy = u.tm === 0 ? .3 : S.M.H-.3, d = Math.abs(gy-u.y); if (d < 7 && los(S, u.x, u.y, S.M.c[0], gy) && rnd() < dt*3) kick(S, u, Math.atan2(gy-u.y, S.M.c[0]+(rnd()-.5)*1.5-u.x), 13); else if (u.hp < u.max*.3 && rnd() < dt*2) kick(S, u, Math.atan2(gy-u.y, S.M.c[0]-u.x), 13); return; }
   if (A.react > 0) return;
-  const lvl = S.lvl, q = autoAim(S, u, H.atk, .3+lvl*.35);
-  if (u.sup >= 1) { const s = H.sup, p = autoAim(S, u, s, .8); if (!p.none && p.e && (p.e.kind !== 'crate') && p.d < rngOf(s)*.95 && (s.k !== 'shot' || s.brk || los(S, u.x, u.y, p.e.x, p.e.y)) || (s.k === 'buff' && s.hot && u.hp < u.max*.5)) { if (rnd() < dt*2.2) { useSuper(S, u, p.ang, p.dist); A.react = .4; return; } } }
+  const lvl = u.lv ?? 1, q = autoAim(S, u, H.atk, LV.lead[lvl]);
+  if (u.sup >= 1) { const s = H.sup, p = autoAim(S, u, s, .8); if (!p.none && p.e && (p.e.kind !== 'crate') && p.d < rngOf(s)*.95 && (s.k !== 'shot' || s.brk || los(S, u.x, u.y, p.e.x, p.e.y)) || (s.k === 'buff' && s.hot && u.hp < u.max*.5)) { if (rnd() < dt*LV.sup[lvl]) { useSuper(S, u, p.ang, p.dist); A.react = .4; return; } } }
   if (q.none || u.ammo < 1 || q.d > rngOf(H.atk)+q.e.rad*.5) return;
   if (H.atk.k !== 'lob' && !los(S, u.x, u.y, q.e.x, q.e.y)) return;
-  const err = (.24-lvl*.07)*(rnd()-.5)*2; attack(S, u, q.ang+err, q.dist*(1+err)); A.react = (.85-lvl*.22)*(.5+rnd());
+  const err = LV.err[lvl]*(rnd()-.5)*2; attack(S, u, q.ang+err, q.dist*(1+err)); A.react = LV.react[lvl]*(.5+rnd());
 }
 function petThink(S, u, dt) {
   if ((u.life -= dt) < 0) return kill(S, u, null); u.cd -= dt; u.ai.t -= dt;

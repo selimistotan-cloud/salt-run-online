@@ -19,11 +19,11 @@ function lobby(r) {
 function pickTeam(r) { const n = [0, 0]; for (const p of r.players) n[p.tm]++; return r.quick ? (n[0] <= n[1] ? 0 : 1) : (n[0] < 3 ? 0 : 1); }
 function start(r) {
   if (r.S || !r.players.length) return;
-  r.cd = 0; r.S = KB.create(r.map, r.players.map(p => ({ name: p.name, hero: p.hero, skin: p.skin, pw: p.pw, tm: KB.MAPS[r.map].mode === 'boss' ? 0 : p.tm, pid: p.id })), { level: 1 });
+  r.cd = 0; r.S = KB.create(r.map, r.players.map(p => ({ name: p.name, hero: p.hero, skin: p.skin, pw: p.pw, tm: KB.MAPS[r.map].mode === 'boss' ? 0 : p.tm, pid: p.id })), { level: 0 });
   const names = {}; for (const u of r.S.units) if (u.kind === 'hero') names[u.id] = { name: u.name, bot: u.bot };
   for (const p of r.players) { const u = r.S.units.find(q => q.pid === p.id); p.uid = u ? u.id : 0; send(p.ws, { t: 'start', map: r.map, you: p.uid, names, s: KB.snap(r.S) }); }
   r.n = 0; r.last = Date.now(); r.after = 0; r.S.ev.length = 0;
-  clearInterval(r.loop); r.loop = setInterval(() => tick(r), 33);
+  clearInterval(r.loop); r.loop = setInterval(() => tick(r), 25);
 }
 function tick(r) {
   const S = r.S; if (!S) return; const now = Date.now(), dt = Math.min(.12, (now - r.last) / 1000); r.last = now;
