@@ -14,12 +14,12 @@ const send = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string'
 const cast = (r, o) => { const s = JSON.stringify(o); for (const p of r.players) send(p.ws, s); };
 
 function lobby(r) {
-  cast(r, { t: 'lobby', code: r.code, quick: r.quick, host: r.players[0] && r.players[0].id, map: r.map, busy: !!r.S, cd: r.cd > 0 ? Math.ceil(r.cd) : 0, players: r.players.map(p => ({ id: p.id, name: p.name, hero: p.hero, skin: p.skin, tm: p.tm })) });
+  cast(r, { t: 'lobby', code: r.code, quick: r.quick, host: r.players[0] && r.players[0].id, map: r.map, busy: !!r.S, cd: r.cd > 0 ? Math.ceil(r.cd) : 0, players: r.players.map(p => ({ id: p.id, name: p.name, hero: p.hero, skin: p.skin, pw: p.pw, tm: p.tm })) });
 }
 function pickTeam(r) { const n = [0, 0]; for (const p of r.players) n[p.tm]++; return r.quick ? (n[0] <= n[1] ? 0 : 1) : (n[0] < 3 ? 0 : 1); }
 function start(r) {
   if (r.S || !r.players.length) return;
-  r.cd = 0; r.S = KB.create(r.map, r.players.map(p => ({ name: p.name, hero: p.hero, skin: p.skin, tm: KB.MAPS[r.map].mode === 'boss' ? 0 : p.tm, pid: p.id })), { level: 1 });
+  r.cd = 0; r.S = KB.create(r.map, r.players.map(p => ({ name: p.name, hero: p.hero, skin: p.skin, pw: p.pw, tm: KB.MAPS[r.map].mode === 'boss' ? 0 : p.tm, pid: p.id })), { level: 1 });
   const names = {}; for (const u of r.S.units) if (u.kind === 'hero') names[u.id] = { name: u.name, bot: u.bot };
   for (const p of r.players) { const u = r.S.units.find(q => q.pid === p.id); p.uid = u ? u.id : 0; send(p.ws, { t: 'start', map: r.map, you: p.uid, names, s: KB.snap(r.S) }); }
   r.n = 0; r.last = Date.now(); r.after = 0; r.S.ev.length = 0;
@@ -53,13 +53,13 @@ wss.on('connection', ws => {
       else if (code) { r = rooms.get(code); if (!r) return send(ws, { t: 'err', m: 'No room with that code. Check the letters and try again.' }); }
       if (!r) { if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', m: 'The bazaar is full right now. Try again in a few minutes.' }); r = { code: newCode(), players: [], quick: !!m.quick, map: m.quick ? Math.random() * KB.MAPS.length | 0 : int(m.map, 0, KB.MAPS.length - 1), S: null, cd: m.quick ? 15 : 0 }; rooms.set(r.code, r); }
       if (r.players.length >= MAX) return send(ws, { t: 'err', m: 'That room is full (6 players).' });
-      me = { id: nextId++, name: cleanName(m.name), hero: int(m.hero, 0, 24), skin: int(m.skin, 0, 2), tm: 0, ws, uid: 0 }; me.tm = pickTeam(r); r.players.push(me); room = r;
+      me = { id: nextId++, name: cleanName(m.name), hero: int(m.hero, 0, 24), skin: int(m.skin, 0, 2), pw: int(m.pw, 0, 2), tm: 0, ws, uid: 0 }; me.tm = pickTeam(r); r.players.push(me); room = r;
       send(ws, { t: 'hi', id: me.id, code: r.code }); return lobby(r);
     }
     if (!me) return; const S = room.S, u = S && me.uid ? KB.byId(S, me.uid) : null;
     if (m.t === 'm') { if (u) { u.mx = num(m.x, -1, 1); u.my = num(m.y, -1, 1); } }
     else if (m.t === 'a') { if (u) (m.s ? KB.useSuper : KB.attack)(S, u, typeof m.a === 'number' ? num(m.a, -10, 10) : null, typeof m.d === 'number' ? num(m.d, 0, 20) : undefined); }
-    else if (m.t === 'hero') { me.hero = int(m.hero, 0, 24); me.skin = int(m.skin, 0, 2); lobby(room); }
+    else if (m.t === 'hero') { me.hero = int(m.hero, 0, 24); me.skin = int(m.skin, 0, 2); me.pw = int(m.pw, 0, 2); lobby(room); }
     else if (m.t === 'team' && !S && !room.quick) { const o = 1 - me.tm; if (room.players.filter(p => p.tm === o).length < 3) { me.tm = o; lobby(room); } }
     else if (m.t === 'map' && !S && !room.quick && room.players[0] === me) { room.map = int(m.map, 0, KB.MAPS.length - 1); lobby(room); }
     else if (m.t === 'start' && !S && (room.players[0] === me || room.quick)) start(room);

@@ -14,13 +14,13 @@ const HEROES = [
    atk:{k:'shot',n:6,spread:.62,spd:12,rng:4.8,dmg:330,r:.2,v:'drop'}, an:'Hot Pour', ad:'Six drops of scalding tea in a wide fan. Best up close.',
    sup:{k:'lob',rng:7,air:.7,r:2,dmg:900,pool:{r:2.1,t:5,dps:520,slow:.3},v:'kettle'}, sn:'Tea Time', sd:'Lobs a boiling kettle that leaves a scalding puddle.' },
  { id:'kilim', name:'Kilim', job:'Carpet pilot', role:'Assassin', hp:3300, spd:3.15, rl:1.4,
-   atk:{k:'shot',n:1,burst:3,gap:.09,spd:14,rng:6.3,dmg:510,r:.2,v:'bolt'}, an:'Thread Darts', ad:'Three quick darts, one after another.',
+   atk:{k:'shot',n:1,burst:3,gap:.09,spd:14,rng:6.6,dmg:540,r:.22,v:'bolt'}, an:'Thread Darts', ad:'Three quick darts, one after another.',
    sup:{k:'dash',d:6,spd:17,dmg:1100,knock:3}, sn:'Low Flyby', sd:'Swoops forward on the carpet, hitting everyone in the way.' },
  { id:'fener', name:'Fener', job:'Lantern mage', role:'Thrower', hp:3200, spd:2.65, rl:1.8,
    atk:{k:'lob',rng:7.2,air:.65,r:1.35,dmg:850,burn:450,v:'lantern'}, an:'Lantern Toss', ad:'Throws a lantern over walls. Anyone caught keeps burning.',
    sup:{k:'lob',n:6,gap:.12,scat:2.2,rng:7.5,air:.7,r:1.4,dmg:750,burn:300,v:'lantern'}, sn:'Festival Night', sd:'Six lanterns rain down around the target.' },
- { id:'bakir', name:'Bakır', job:'Coppersmith', role:'Tank', hp:6600, spd:2.7, rl:1.4,
-   atk:{k:'melee',rng:2.6,arc:1.9,dmg:1150,v:'arc'}, an:'Hammer Swing', ad:'A wide swing that hits everything in front.',
+ { id:'bakir', name:'Bakır', job:'Coppersmith', role:'Tank', hp:6000, spd:2.7, rl:1.4,
+   atk:{k:'melee',rng:2.6,arc:1.9,dmg:1080,v:'arc'}, an:'Hammer Swing', ad:'A wide swing that hits everything in front.',
    sup:{k:'jump',rng:6.5,t:.75,r:2.2,dmg:1300,stun:.8,brk:1}, sn:'Anvil Drop', sd:'Leaps over walls and lands with a stunning crash.' },
  { id:'zehra', name:'Zehra', job:'Spice trader', role:'Control', hp:3300, spd:2.7, rl:1.6,
    atk:{k:'shot',n:3,spread:.3,spd:9,rng:6.5,dmg:480,r:.34,slow:1.2,v:'puff'}, an:'Spice Puffs', ad:'Three drifting puffs that slow whoever breathes them in.',
@@ -34,15 +34,15 @@ const HEROES = [
  { id:'fistik', name:'Fıstık', job:'Baklava chef', role:'Fighter', hp:3700, spd:2.7, rl:1.6,
    atk:{k:'shot',n:2,spread:.16,burst:2,gap:.16,spd:12,rng:6.8,dmg:440,r:.26,v:'cube'}, an:'Double Layer', ad:'Two rows of crunchy baklava, one behind the other.',
    sup:{k:'lob',rng:6.5,air:.6,r:2.3,dmg:700,stun:1.3,pool:{r:2.3,t:4,dps:150,slow:.6},v:'pot'}, sn:'Syrup Trap', sd:'Sticky syrup glues enemies to the floor.' },
- { id:'kaptan', name:'Kaptan Poyraz', job:'Ferry captain', role:'Thrower', hp:3400, spd:2.6, rl:2.0,
+ { id:'kaptan', name:'Kaptan Poyraz', job:'Ferry captain', role:'Thrower', hp:3800, spd:2.65, rl:1.8,
    atk:{k:'lob',rng:8,air:.8,r:1.6,dmg:1150,v:'bomb'}, an:'Cannonball', ad:'A heavy cannonball that arcs over cover.',
    sup:{k:'lob',n:5,gap:.18,scat:1.8,rng:9,air:.8,r:1.7,dmg:900,brk:1,knock:3,v:'bomb'}, sn:'Broadside', sd:'Five cannonballs that smash walls.' },
  { id:'tilsim', name:'Tılsım', job:'Charm maker', role:'Support', hp:3400, spd:2.75, rl:1.4,
    atk:{k:'shot',n:1,spd:11,rng:7.7,dmg:1000,heal:650,r:.36,v:'eye'}, an:'Lucky Bead', ad:'Hurts enemies and heals teammates it touches.',
    sup:{k:'lob',rng:6,air:.4,r:2.6,dmg:0,heal:900,pool:{r:2.7,t:5,dps:0,heal:650},v:'eye'}, sn:'Blue Blessing', sd:'A protective circle that heals your whole team.' },
  { id:'cark', name:'Çark', job:'Clockmaker', role:'Control', hp:3100, spd:2.7, rl:1.6,
-   atk:{k:'shot',n:1,spd:11,rng:9,dmg:1060,r:.32,bounce:3,v:'gear'}, an:'Bouncing Cog', ad:'A cog that ricochets off walls.',
-   sup:{k:'turret',rng:4,hp:3400,t:18,atk:{k:'shot',n:1,spd:13,rng:6.5,dmg:360,r:.22,v:'gear'},every:.55}, sn:'Cuckoo Turret', sd:'Winds up a clock turret that shoots by itself.' },
+   atk:{k:'shot',n:1,spd:11,rng:9,dmg:1200,r:.32,bounce:3,v:'gear'}, an:'Bouncing Cog', ad:'A cog that ricochets off walls.',
+   sup:{k:'turret',rng:4,hp:3400,t:18,atk:{k:'shot',n:1,spd:13,rng:6.5,dmg:430,r:.22,v:'gear'},every:.55}, sn:'Cuckoo Turret', sd:'Winds up a clock turret that shoots by itself.' },
  { id:'davul', name:'Davul', job:'Drummer', role:'Tank', hp:5600, spd:2.7, rl:1.6,
    atk:{k:'shot',n:3,spread:.5,spd:9,rng:4.6,dmg:520,r:.42,pierce:1,v:'wave'}, an:'Boom Wave', ad:'A wide wall of sound that passes through enemies.',
    sup:{k:'nova',r:3.6,dmg:900,stun:1.4,knock:3}, sn:'Big Beat', sd:'One huge beat stuns everyone nearby.' },
@@ -58,7 +58,7 @@ const HEROES = [
  { id:'cam', name:'Cam', job:'Glassblower', role:'Sniper', hp:3500, spd:2.7, rl:1.6,
    atk:{k:'shot',n:1,spd:11,rng:6.6,dmg:1050,r:.34,split:{n:6,dmg:470,rng:2.6},v:'glass'}, an:'Glass Orb', ad:'An orb that shatters into six shards.',
    sup:{k:'shot',n:20,spread:TAU,spd:11,rng:6,dmg:520,r:.24,v:'shard'}, sn:'Shatter Ring', sd:'Sends shards flying in every direction.' },
- { id:'pehlivan', name:'Pehlivan', job:'Oil wrestler', role:'Tank', hp:6300, spd:2.8, rl:1.3,
+ { id:'pehlivan', name:'Pehlivan', job:'Oil wrestler', role:'Tank', hp:5900, spd:2.8, rl:1.3,
    atk:{k:'melee',rng:2.2,arc:1.6,dmg:720,burst:2,gap:.18,v:'fist'}, an:'Slap Slap', ad:'Two heavy slaps in a row.',
    sup:{k:'dash',d:7,spd:13,dmg:1300,knock:6,stun:.5,brk:1}, sn:'Human Cannon', sd:'Charges through walls and sends enemies flying.' },
  { id:'perde', name:'Perde', job:'Shadow puppeteer', role:'Assassin', hp:3300, spd:3.0, rl:1.4,
@@ -79,10 +79,44 @@ const HEROES = [
  { id:'simsek', name:'Şimşek', job:'Tram electrician', role:'Fighter', hp:3300, spd:2.8, rl:1.5,
    atk:{k:'shot',n:1,spd:15,rng:7.3,dmg:850,r:.26,chain:{r:3.4,dmg:520,n:2},v:'spark'}, an:'Live Wire', ad:'A spark that jumps to other enemies close by.',
    sup:{k:'storm',n:6,r:1.5,dmg:950,rng:9,stun:.4}, sn:'Power Cut', sd:'Lightning strikes the nearest enemies again and again.' },
- { id:'tingir', name:'Tıngır', job:'Tin robot', role:'Tank', hp:5700, spd:2.55, rl:1.5,
-   atk:{k:'shot',n:1,burst:6,gap:.06,jit:.22,spd:8,rng:3.9,dmg:290,r:.36,pierce:1,v:'steam'}, an:'Steam Jet', ad:'A short, scorching blast of steam.',
+ { id:'tingir', name:'Tıngır', job:'Tin robot', role:'Tank', hp:5300, spd:2.55, rl:1.5,
+   atk:{k:'shot',n:1,burst:6,gap:.06,jit:.22,spd:8,rng:3.9,dmg:260,r:.36,pierce:1,v:'steam'}, an:'Steam Jet', ad:'A short, scorching blast of steam.',
    sup:{k:'buff',t:5,shield:.5,hot:700,spd:.15}, sn:'Full Boiler', sd:'Repairs itself and shrugs off half of all damage.' }
 ];
+
+/* ---------- 3 power-ups per hero, pick one ---------- */
+// [name, text, changes]: a = attack, s = super, hp / spd / rl = stats, x = special effect
+const POWERS = {
+ simra: [['Double Batch','Throws two simits side by side, each a bit weaker.',{a:{n:2,spread:.3,dmg:400}}],['Fresh Oven','Simits burn whoever they hit.',{a:{burn:260}}],['Sesame Step','Run 45% faster for 3 seconds after your super.',{x:{after:{spd:.45,t:3}}}]],
+ demli: [['Double Strength','Tea drops fly further and stay in a tighter fan.',{a:{rng:5.9,spread:.45}}],['Bottomless Pot','The boiling puddle is bigger and lasts 3 seconds longer.',{s:{pool:{r:2.7,t:8}}}],['Tea Break','Start healing much sooner after a fight.',{x:{calm:1.5}}]],
+ kilim: [['Fourth Thread','Throws four darts instead of three.',{a:{burst:4,dmg:460}}],['Long Glide','Low Flyby goes further and stuns for a moment.',{s:{d:8,stun:.6}}],['Tailwind','Every knockout refills your ammo and speeds you up.',{x:{ko:{ammo:3,spd:.35,t:3}}}]],
+ fener: [['Big Wick','Lanterns explode in a wider circle.',{a:{r:1.75}}],['Oil Lamp','Burning does twice the damage.',{a:{burn:900}}],['Night Light','Start every life with half your super.',{x:{sup0:.5}}]],
+ bakir: [['Long Handle','The hammer reaches further.',{a:{rng:3.3}}],['Copper Skin','Take 15% less damage, always.',{x:{tank:.15}}],['Aftershock','Anvil Drop hits a wider area and stuns longer.',{s:{r:2.9,stun:1.4}}]],
+ zehra: [['Red Chilli','Spice puffs also burn.',{a:{burn:240}}],['Thick Cloud','Pepper Storm covers much more ground.',{s:{pool:{r:3.6}}}],['Spice Rush','Run 25% faster below 40% health.',{x:{low:{spd:.25}}}]],
+ pisi: [['Third Claw','Swipes three times instead of two.',{a:{burst:3,dmg:560}}],['Long Nap','Stay invisible for 3 more seconds.',{s:{t:7}}],['Nine Lives','Once per life, survive a knockout blow.',{x:{last:1}}]],
+ marti: [['Sharp Quill','Feathers go straight through enemies.',{a:{pierce:1}}],['Sea Breeze','Reload 25% faster.',{rl:.75}],['Eagle Eye','Hits from far away do 20% more damage.',{x:{far:.2}}]],
+ fistik: [['Triple Layer','Bakes a third row of baklava.',{a:{burst:3,dmg:350}}],['Extra Syrup','Syrup Trap holds enemies longer.',{s:{stun:2.1}}],['Snack Time','Heal for 18% of the damage you deal.',{x:{leech:.18}}]],
+ kaptan: [['Heavy Shot','Cannonballs knock enemies back.',{a:{knock:3.5}}],['Full Broadside','Fires eight cannonballs instead of five.',{s:{n:8,scat:2.3,dmg:780}}],['Quick Fuse','Cannonballs land much sooner.',{a:{air:.5}}]],
+ tilsim: [['Lucky Pair','Beads pass through friends and enemies.',{a:{pierce:1}}],['Deep Blessing','The healing circle is wider and heals more.',{s:{pool:{r:3.4,heal:850}}}],['Good Company','Slowly heals teammates standing near you.',{x:{aura:{r:3.5,heal:140}}}]],
+ cark: [['Extra Bounce','Cogs bounce up to six times and fly further.',{a:{bounce:6,rng:13}}],['Overwound','The turret shoots much faster.',{s:{every:.33,hp:4000}}],['Spare Parts','The turret is far tougher and lasts longer.',{s:{hp:5600,t:28}}]],
+ davul: [['Loud Drum','Boom Wave reaches further.',{a:{rng:5.7}}],['Bass Drop','Big Beat covers a bigger circle.',{s:{r:4.8}}],['Marching On','Slows do not work on you.',{x:{noslow:1},spd:1.06}]],
+ ela: [['Split Arrow','Shoots two arrows at once, each a bit weaker.',{a:{n:2,spread:.14,dmg:720}}],['Steady Hand','Hits from far away do 20% more damage.',{x:{far:.2}}],['Storm of Arrows','Arrow Rain drops 14 arrows instead of nine.',{s:{n:14,scat:2.8}}]],
+ dondi: [['Third Scoop','Throws three scoops instead of two.',{a:{n:3,spread:.32,dmg:440}}],['Deep Freeze','Brain Freeze lasts longer.',{s:{stun:2.1}}],['Cool Down','Take 30% less damage below 40% health.',{x:{low:{sh:.3}}}]],
+ yilan: [['Strong Venom','Snake poison does 60% more damage.',{a:{burn:960}}],['Royal Cobra','Big Cousin is tougher and bites harder.',{s:{hp:6000,dmg:850}}],['Slither','Move 30% faster in tall grass and heal there.',{x:{bush:{spd:.3,heal:260}}}]],
+ cam: [['Fine Crystal','The orb breaks into nine shards instead of six.',{a:{split:{n:9}}}],['Tempered Glass','The orb pierces enemies before it breaks.',{a:{pierce:1,rng:7.4}}],['Mirror Shield','Take half damage for 3 seconds after your super.',{x:{after:{sh:.5,t:3}}}]],
+ pehlivan: [['Triple Slap','Slaps three times instead of two.',{a:{burst:3,dmg:560}}],['Fresh Oil','Move 12% faster and slip out of slows.',{spd:1.12,x:{noslow:1}}],['Champion','Every knockout heals you by 35%.',{x:{ko:{heal:.35}}}]],
+ perde: [['Paper Storm','Throws five knives in a wider fan.',{a:{n:5,spread:.42,dmg:340}}],['Encore','Every knockout gives back 60% of your super.',{x:{ko:{sup:.6}}}],['Backstage','Curtain Call goes further and hits harder.',{s:{rng:9,dmg:1350}}]],
+ nalbur: [['Long Nails','Nails go through enemies.',{a:{pierce:1,dmg:360}}],['Bulk Order','Drops eight traps instead of five.',{s:{n:8}}],['Oiled Trigger','Reload 25% faster.',{rl:.75}]],
+ lale: [['Big Bloom','Bulbs burst in a wider circle.',{a:{r:1.8}}],['Nectar','Bulbs heal friends 70% more.',{a:{heal:850}}],['Deep Roots','Root Rush holds enemies longer and reaches further.',{s:{stun:2.2,rng:9}}]],
+ miknatis: [['Strong Pull','Tug Shot also slows its target.',{a:{slow:1.6}}],['Scrap Armor','Take 15% less damage, always.',{x:{tank:.15}}],['Black Hole','Junk Vortex pulls from further and stuns.',{s:{r:4,stun:1,dmg:1150}}]],
+ topac: [['Wide Spin','Whirl reaches further around you.',{a:{r:2.8}}],['Never Stop','Endless Turn lasts 2 seconds longer.',{s:{t:5.5}}],['Spiked Rim','Enemies close to you take back 25% of their damage.',{x:{thorn:.25}}]],
+ simsek: [['High Voltage','Sparks jump to four enemies instead of two.',{a:{chain:{n:4,r:4}}}],['Static Shock','Sparks slow whoever they hit.',{a:{slow:1.2}}],['Charged Up','Your super fills 35% faster.',{x:{chg:1.35}}]],
+ tingir: [['Long Pipe','Steam Jet reaches much further.',{a:{rng:5}}],['Hot Metal','Steam burns enemies.',{a:{burn:240}}],['Backup Boiler','Once per life, survive a knockout blow.',{x:{last:1}}]]
+};
+const merge = (b, c) => { const o = { ...b }; for (const k in c) o[k] = c[k] && typeof c[k] === 'object' ? merge(b[k] || {}, c[k]) : c[k]; return o; };
+const SPECS = HEROES.map(h => POWERS[h.id].map(p => { const m = p[2]; return { ...h, hp: h.hp, spd: h.spd*(m.spd||1), rl: h.rl*(m.rl||1), atk: merge(h.atk, m.a), sup: merge(h.sup, m.s), x: m.x || {}, pn: p[0], pd: p[1] }; }));
+const spec = (h, p) => SPECS[h][p] || SPECS[h][0], specOf = u => spec(u.hero, u.pw|0);
+const isLow = u => u.hp < u.max*.4;
 
 /* ---------- modes and maps ---------- */
 const MODES = [
@@ -142,14 +176,14 @@ function create(mapI, players, opt = {}) {
   while (slots.length < N) {
     let h; do h = rnd() * HEROES.length | 0; while (used.has(h)); used.add(h);
     let tm = 0; if (N === 6) { tm = cnt[0] < 3 ? 0 : 1; cnt[tm]++; }
-    slots.push({ name: names.pop() || 'Bot', hero: h, skin: rnd() * 3 | 0, tm, human: false });
+    slots.push({ name: names.pop() || 'Bot', hero: h, skin: rnd() * 3 | 0, pw: rnd() * 3 | 0, tm, human: false });
   }
   const si = [0, 0], all = M.sp0.concat(M.sp1).sort(() => rnd() - .5);
   slots.forEach((p, i) => {
     let sp, tm = p.tm;
     if (N === 10) { sp = all[i]; tm = i + 10; } else sp = (tm ? M.sp1 : M.sp0)[si[tm]++ % 3];
     const u = addUnit(S, 'hero', tm, sp[0], sp[1], HEROES[p.hero].hp);
-    u.hero = p.hero; u.skin = p.skin | 0; u.name = p.name; u.bot = !p.human; u.pid = p.pid; u.sx = sp[0]; u.sy = sp[1]; u.dir = tm === 0 ? -Math.PI/2 : tm === 1 ? Math.PI/2 : Math.atan2(M.c[1]-sp[1], M.c[0]-sp[0]);
+    u.hero = p.hero; u.skin = p.skin | 0; u.pw = p.pw | 0; u.sup = specOf(u).x.sup0 || 0; u.name = p.name; u.bot = !p.human; u.pid = p.pid; u.sx = sp[0]; u.sy = sp[1]; u.dir = tm === 0 ? -Math.PI/2 : tm === 1 ? Math.PI/2 : Math.atan2(M.c[1]-sp[1], M.c[0]-sp[0]);
   });
   if (mode.id === 'vault') M.vaults.forEach(p => { addUnit(S, 'vault', p[1] < M.H/2 ? 1 : 0, p[0], p[1], 34000).rad = .9; });
   if (mode.id === 'stand') { M.crates.forEach(p => { addUnit(S, 'crate', -2, p[0], p[1], 4500).rad = .5; }); S.storm = { r: M.W * .75 }; }
@@ -159,7 +193,7 @@ function create(mapI, players, opt = {}) {
   return S;
 }
 function addUnit(S, kind, tm, x, y, hp) {
-  const u = { id: S.nid++, kind, tm, x, y, dir: 0, hp, max: hp, base: hp, rad: .4, hero: 0, skin: 0, name: '', mx: 0, my: 0, kx: 0, ky: 0, ammo: 3, sup: 0, dead: false, resp: 0, calm: 9, rev: 0, atkT: 0, inv: 0, slow: 0, stun: 0, burn: 0, burnD: 0, burnO: 0, shT: 0, sh: 0, spT: 0, sp: 0, hotT: 0, hot: 0, spinT: 0, spin: null, dash: null, jump: null, lok: 0, bnty: 1, cube: 0, k: 0, d: 0, dmg: 0, heal: 0, safe: 0, rank: 0, ai: { t: rnd()*.4, gx: x, gy: y, dx: 0, dy: 0, st: 1, stT: 0, react: 0 } };
+  const u = { id: S.nid++, kind, tm, x, y, dir: 0, hp, max: hp, base: hp, rad: .4, hero: 0, skin: 0, pw: 0, saved: false, name: '', mx: 0, my: 0, kx: 0, ky: 0, ammo: 3, sup: 0, dead: false, resp: 0, calm: 9, rev: 0, atkT: 0, inv: 0, slow: 0, stun: 0, burn: 0, burnD: 0, burnO: 0, shT: 0, sh: 0, spT: 0, sp: 0, hotT: 0, hot: 0, spinT: 0, spin: null, dash: null, jump: null, lok: 0, bnty: 1, cube: 0, k: 0, d: 0, dmg: 0, heal: 0, safe: 0, rank: 0, ai: { t: rnd()*.4, gx: x, gy: y, dx: 0, dy: 0, st: 1, stT: 0, react: 0 } };
   S.units.push(u); return u;
 }
 const byId = (S, id) => { for (const u of S.units) if (u.id === id) return u; return null; };
@@ -196,11 +230,14 @@ function hurt(S, u, dmg, sid, isSup) {
   if (u.dead || air(u) || u.safe > 0 || S.over || dmg <= 0) return;
   if (u.shT > 0) dmg *= 1 - u.sh;
   if (u.kind === 'hero') dmg *= S.mode === 'stand' ? .42 : S.mode === 'boss' ? .72 : 1;
-  const src = credit(S, sid);
+  const src = credit(S, sid), X = u.kind === 'hero' ? specOf(u).x : {}, Y = src && src !== u && src.kind === 'hero' ? specOf(src).x : {};
+  if (X.tank) dmg *= 1-X.tank; if (X.low && X.low.sh && isLow(u)) dmg *= 1-X.low.sh;
+  if (Y.far && hyp(src.x-u.x, src.y-u.y) > 5.5) dmg *= 1+Y.far;
+  if (X.last && !u.saved && dmg >= u.hp) { u.saved = true; dmg = Math.max(0, u.hp-1); u.safe = 1.2; u.burn = 0; S.ev.push(['x', u.id]); }
   dmg = Math.round(dmg); u.hp -= dmg; u.calm = 0; u.rev = Math.max(u.rev, .6);
   S.ev.push(['h', u.id, dmg, sid || 0]);
-  if (src && src.kind === 'hero') { src.dmg += dmg; src.sup = Math.min(1, src.sup + dmg / (isSup ? 9000 : 4400) * (u.kind === 'crate' ? .4 : 1)); }
-  if (u.hp <= 0) kill(S, u, src);
+  if (src && src.kind === 'hero') { src.dmg += dmg; src.sup = Math.min(1, src.sup + dmg / (isSup ? 9000 : 4400) * (u.kind === 'crate' ? .4 : 1) * (Y.chg || 1)); if (Y.leech && u.kind !== 'crate') heal(S, src, dmg*Y.leech); if (X.thorn && sid && !S.thorn && hyp(src.x-u.x, src.y-u.y) < 3.2) { S.thorn = true; hurt(S, src, dmg*X.thorn, u.id, true); S.thorn = false; } }
+  if (u.hp <= 0 && !u.dead) kill(S, u, src);
 }
 function kill(S, u, src) {
   u.hp = 0; u.dead = true; u.d++; u.dash = u.jump = null; u.burn = 0; u.mx = u.my = 0;
@@ -209,7 +246,7 @@ function kill(S, u, src) {
   if (u.kind === 'vault') return finish(S, 1-u.tm);
   if (u.kind === 'boss') return finish(S, 0);
   if (u.kind !== 'hero') return;
-  if (src && src !== u && src.kind === 'hero') src.k++;
+  if (src && src !== u && src.kind === 'hero') { src.k++; const K = specOf(src).x.ko; if (K && !src.dead) { if (K.heal) heal(S, src, src.max*K.heal); if (K.ammo) src.ammo = 3; if (K.sup) src.sup = Math.min(1, src.sup+K.sup); if (K.spd) { src.spT = K.t; src.sp = K.spd; } S.ev.push(['x', src.id]); } }
   if (S.ball && S.ball.h === u.id) { S.ball.h = 0; S.ball.vx = S.ball.vy = 0; }
   const drop = (k, n) => { for (let i = 0; i < n; i++) { const a = rnd()*TAU, d = n > 1 ? .4+rnd()*.9 : 0; let x = u.x+Math.cos(a)*d, y = u.y+Math.sin(a)*d; if (solid(S, x, y)) { x = u.x; y = u.y; } S.items.push({ id: S.nid++, k, x, y }); } };
   if (S.mode === 'sugar') { drop('lokum', u.lok); u.lok = 0; }
@@ -228,7 +265,7 @@ function hit(S, sid, tm, u, a, mul, fx, fy, isSup) {
   if (u.tm === tm) { if (a.heal) heal(S, u, a.heal*mul, credit(S, sid)); return; }
   if (air(u) || u.safe > 0) return;
   if (!tough(u)) {
-    if (a.slow) u.slow = Math.max(u.slow, a.slow);
+    if (a.slow && !(u.kind === 'hero' && specOf(u).x.noslow)) u.slow = Math.max(u.slow, a.slow);
     if (a.stun) { u.stun = Math.max(u.stun, a.stun); u.dash = null; if (S.ball && S.ball.h === u.id) S.ball.h = 0; }
     if (a.knock) { let dx = u.x-fx, dy = u.y-fy, d = hyp(dx, dy) || 1, k = a.knock; if (k < 0) k = -Math.min(-k, d*3.6); u.kx += dx/d*k*2.4; u.ky += dy/d*k*2.4; }
   }
@@ -296,7 +333,7 @@ function autoAim(S, u, a, err) {
 // ang === null means auto-aim
 function attack(S, u, ang, dist) {
   if (!u || u.dead || S.pre > 0 || S.over || u.stun > 0 || u.dash || u.jump) return false;
-  const a = HEROES[u.hero].atk;
+  const a = specOf(u).atk;
   if (S.ball && S.ball.h === u.id) { if (ang === null) { const gy = u.tm === 0 ? .5 : S.M.H-.5; ang = Math.atan2(gy-u.y, S.M.c[0]-u.x); } kick(S, u, ang, 13); return true; }
   if (u.ammo < 1 || u.atkT > 0) return false;
   if (ang === null) { const q = autoAim(S, u, a); ang = q.ang; dist = q.dist; }
@@ -305,10 +342,10 @@ function attack(S, u, ang, dist) {
 }
 function useSuper(S, u, ang, dist) {
   if (!u || u.dead || S.pre > 0 || S.over || u.stun > 0 || u.sup < 1 || u.dash || u.jump) return false;
-  const a = HEROES[u.hero].sup;
+  const a = specOf(u).sup;
   if (S.ball && S.ball.h === u.id) kick(S, u, ang === null ? u.dir : ang, 8);
   if (ang === null) { const q = autoAim(S, u, a); ang = q.ang; dist = q.dist; if (q.none && (a.k === 'dash' || a.k === 'jump')) dist = rngOf(a); if (q.none && a.heal) dist = 0; }
-  u.sup = 0; u.rev = 1.4; u.dir = ang; u.face = .5; u.safe = 0; S.ev.push(['a', u.id, 1]); launch(S, u, a, ang, dist ?? rngOf(a), true); return true;
+  u.sup = 0; u.rev = 1.4; u.dir = ang; u.face = .5; u.safe = 0; S.ev.push(['a', u.id, 1]); launch(S, u, a, ang, dist ?? rngOf(a), true); const F = specOf(u).x.after; if (F) { if (F.spd) { u.spT = F.t; u.sp = F.spd; } if (F.sh) { u.shT = F.t; u.sh = F.sh; } S.ev.push(['x', u.id]); } return true;
 }
 function kick(S, u, ang, v) { const b = S.ball; b.h = 0; b.x = u.x; b.y = u.y; b.vx = Math.cos(ang)*v; b.vy = Math.sin(ang)*v; b.cd = .4; b.last = u.id; u.dir = ang; u.face = .4; u.atkT = .3; u.rev = 1; S.ev.push(['b', u.id]); }
 
@@ -327,7 +364,7 @@ function step(S, dt) {
 function stepUnit(S, u, dt) {
   if (u.dead) {
     if (u.kind !== 'hero') { u.gone = true; return; }
-    if (u.resp > 0 && (u.resp -= dt) <= 0) { u.dead = false; u.hp = u.max; u.ammo = 3; u.x = u.sx; u.y = u.sy; u.safe = 2; u.stun = u.slow = u.kx = u.ky = 0; S.ev.push(['r', u.id]); }
+    if (u.resp > 0 && (u.resp -= dt) <= 0) { u.dead = false; u.saved = false; u.sup = Math.max(u.sup, specOf(u).x.sup0 || 0); u.hp = u.max; u.ammo = 3; u.x = u.sx; u.y = u.sy; u.safe = 2; u.stun = u.slow = u.kx = u.ky = 0; S.ev.push(['r', u.id]); }
     return;
   }
   for (const k of ['slow','stun','rev','inv','shT','spT','hotT','spinT','atkT','safe','face']) if (u[k] > 0) u[k] -= dt;
@@ -336,9 +373,11 @@ function stepUnit(S, u, dt) {
   if (u.hotT > 0) { u.ht = (u.ht||0)+dt; if (u.ht > .5) { u.ht = 0; heal(S, u, u.hot*.5); } }
   if (u.spinT > 0) { u.st = (u.st||0)+dt; if (u.st > .25) { u.st = 0; splash(S, u.id, u.tm, u.x, u.y, u.spin.r, { dmg: u.spin.dps*.25 }, mulOf(u), true); } }
   if (u.kind === 'hero') {
-    const H = HEROES[u.hero];
+    const H = specOf(u);
     if (u.ammo < 3) u.ammo = Math.min(3, u.ammo+dt/H.rl);
-    if (u.calm > 3 && u.hp < u.max) { u.rt = (u.rt||0)+dt; if (u.rt > .8) { u.rt = 0; heal(S, u, u.max*.13); } }
+    if (H.x.bush && H.x.bush.heal && cell(S, u.x, u.y) === 2) { u.bh = (u.bh||0)+dt; if (u.bh > 1) { u.bh = 0; heal(S, u, H.x.bush.heal); } }
+    if (H.x.aura) { u.au = (u.au||0)+dt; if (u.au > 1) { u.au = 0; for (const m of S.units) if (m !== u && m.kind === 'hero' && m.tm === u.tm && !m.dead && hyp(m.x-u.x, m.y-u.y) < H.x.aura.r) heal(S, m, H.x.aura.heal, u); } }
+    if (u.calm > (H.x.calm || 3) && u.hp < u.max) { u.rt = (u.rt||0)+dt; if (u.rt > .8) { u.rt = 0; heal(S, u, u.max*.13); } }
     if (S.storm) { if (hyp(u.x-S.M.c[0], u.y-S.M.c[1]) > S.storm.r) { u.gt = (u.gt||0)+dt; if (u.gt > .6) { u.gt = 0; hurt(S, u, 700+S.t*6, 0); if (u.dead) return; } } }
     if (u.bot) think(S, u, dt);
   } else if (u.kind === 'turret') { if ((u.life -= dt) < 0) return kill(S, u, null); if ((u.cd -= dt) < 0) { const q = autoAim(S, u, u.a.atk); if (!q.none) { u.cd = u.a.every; u.dir = q.ang; doPend(S, { u: u.id, a: u.a.atk, ang: q.ang, dist: q.dist, sup: true, i: 0 }); } } return; }
@@ -357,7 +396,7 @@ function stepUnit(S, u, dt) {
   if (u.stun > 0) return;
   const m = hyp(u.mx, u.my); if (m > .08) { const f = m > 1 ? 1/m : 1; move(S, u, u.mx*f*sp*dt, u.my*f*sp*dt); if (!(u.face > 0)) u.dir = Math.atan2(u.my, u.mx); }
 }
-function speedOf(S, u) { let s = u.kind === 'hero' ? HEROES[u.hero].spd*1.18 : u.kind === 'pet' ? u.a.spd : u.spd||2; if (u.slow > 0) s *= .62; if (u.spT > 0) s *= 1+u.sp; if (S.ball && S.ball.h === u.id) s *= .88; return s; }
+function speedOf(S, u) { let s = u.kind === 'hero' ? specOf(u).spd*1.18 : u.kind === 'pet' ? u.a.spd : u.spd||2; if (u.slow > 0) s *= .62; if (u.spT > 0) s *= 1+u.sp; if (u.kind === 'hero') { const X = specOf(u).x; if (X.low && X.low.spd && isLow(u)) s *= 1+X.low.spd; if (X.bush && cell(S, u.x, u.y) === 2) s *= 1+X.bush.spd; } if (S.ball && S.ball.h === u.id) s *= .88; return s; }
 function stepShots(S, dt) {
   for (const b of S.bullets) {
     const a = b.a, v = hyp(b.vx, b.vy), n = Math.max(1, Math.ceil(v*dt/.22)), h = dt/n;
@@ -402,7 +441,7 @@ function stepAreas(S, dt) {
     z.t -= dt;
     if (z.k === 'mine') { z.arm -= dt; if (z.arm <= 0 && S.units.some(u => !u.dead && u.tm !== z.tm && u.kind !== 'crate' && u.kind !== 'vault' && !air(u) && hyp(u.x-z.x, u.y-z.y) < .75+u.rad)) { z.t = 0; S.ev.push(['e', r2(z.x), r2(z.y), z.r, 'bomb', z.tm]); splash(S, z.o, z.tm, z.x, z.y, z.r, { dmg: z.a.dmg, slow: 1.5 }, z.mul, true); } continue; }
     z.tk += dt; const go = z.tk > .5; if (go) z.tk = 0;
-    for (const u of S.units.slice()) if (!u.dead && hyp(u.x-z.x, u.y-z.y) < z.r) { if (u.tm === z.tm) { if (go && z.a.heal) heal(S, u, z.a.heal*.5*z.mul, credit(S, z.o)); } else { if (z.a.slow && !tough(u)) u.slow = Math.max(u.slow, .25); if (go && z.a.dps && !air(u)) hurt(S, u, z.a.dps*.5*z.mul, z.o, true); } }
+    for (const u of S.units.slice()) if (!u.dead && hyp(u.x-z.x, u.y-z.y) < z.r) { if (u.tm === z.tm) { if (go && z.a.heal) heal(S, u, z.a.heal*.5*z.mul, credit(S, z.o)); } else { if (z.a.slow && !tough(u) && !(u.kind === 'hero' && specOf(u).x.noslow)) u.slow = Math.max(u.slow, .25); if (go && z.a.dps && !air(u)) hurt(S, u, z.a.dps*.5*z.mul, z.o, true); } }
   }
   S.areas = S.areas.filter(z => z.t > 0);
 }
@@ -479,7 +518,7 @@ function goalFor(S, u) {
   }
 }
 function think(S, u, dt) {
-  const A = u.ai, H = HEROES[u.hero]; A.stT -= dt; A.react -= dt;
+  const A = u.ai, H = specOf(u); A.stT -= dt; A.react -= dt;
   if ((A.t -= dt) <= 0) {
     A.t = .22+rnd()*.16; const g = goalFor(S, u); let [dx, dy] = nextStep(S, u, clamp(g[0], .5, S.M.W-.5), clamp(g[1], .5, S.M.H-.5));
     const want = rngOf(H.atk), wary = S.mode === 'stand' && S.t < 40 && u.cube < 4 ? -2 : 3, short = want < 3.2;
@@ -525,7 +564,7 @@ const KINDS = ['hero','turret','pet','vault','crate','boss'], VIS = []; for (con
 const R = v => Math.round(v*50);
 function snap(S) {
   const o = { t: Math.round(S.t*1000), p: Math.max(0, r2(S.pre)), l: Math.round(S.left*10)/10, s: S.score.map(v => Math.round(v)) };
-  o.u = S.units.map(u => [u.id, KINDS.indexOf(u.kind), u.tm, R(u.x), R(u.y), Math.round(u.dir*100), Math.round(u.hp), Math.round(u.max), Math.round(u.ammo*20), Math.round(u.sup*50), (u.inv>0?1:0)|(u.shT>0?2:0)|(u.stun>0?4:0)|(u.slow>0?8:0)|(u.burn>0?16:0)|(u.safe>0?32:0)|(u.spinT>0?64:0)|(u.dead?128:0)|(u.spT>0?256:0)|(u.rev>0?512:0)|(u.mini?1024:0)|(u.dash?2048:0), u.jump ? Math.round(u.jump.t/u.jump.T*100) : -1, Math.round(Math.max(0, u.resp)*10), S.mode === 'sugar' ? u.lok : S.mode === 'eye' ? u.bnty : u.cube, u.hero, u.skin]);
+  o.u = S.units.map(u => [u.id, KINDS.indexOf(u.kind), u.tm, R(u.x), R(u.y), Math.round(u.dir*100), Math.round(u.hp), Math.round(u.max), Math.round(u.ammo*20), Math.round(u.sup*50), (u.inv>0?1:0)|(u.shT>0?2:0)|(u.stun>0?4:0)|(u.slow>0?8:0)|(u.burn>0?16:0)|(u.safe>0?32:0)|(u.spinT>0?64:0)|(u.dead?128:0)|(u.spT>0?256:0)|(u.rev>0?512:0)|(u.mini?1024:0)|(u.dash?2048:0), u.jump ? Math.round(u.jump.t/u.jump.T*100) : -1, Math.round(Math.max(0, u.resp)*10), S.mode === 'sugar' ? u.lok : S.mode === 'eye' ? u.bnty : u.cube, u.hero, u.skin, u.pw]);
   o.b = S.bullets.map(b => [b.id, R(b.x), R(b.y), Math.round(Math.atan2(b.vy, b.vx)*50), VIS.indexOf(b.a.v), b.tm, Math.round(b.a.r*50), b.o]);
   o.o = S.lobs.map(l => [l.id, R(l.x0), R(l.y0), R(l.x1), R(l.y1), Math.round(l.t*100), Math.round(l.T*100), VIS.indexOf(l.a.v), l.tm, R(l.a.r)]);
   o.z = S.areas.map(z => [z.id, z.k === 'mine' ? 0 : z.k === 'heal' ? 1 : 2, R(z.x), R(z.y), R(z.r), Math.round(z.t*10), z.tm, VIS.indexOf(z.v||'')]);
@@ -536,7 +575,7 @@ function snap(S) {
 }
 function unsnap(o, S) { // writes into a plain client state S (created with view())
   const f = v => v/50; S.t = o.t/1000; S.pre = o.p; S.left = o.l; S.score = o.s;
-  S.units = o.u.map(a => { const F = a[10]; return { id: a[0], kind: KINDS[a[1]], tm: a[2], x: f(a[3]), y: f(a[4]), dir: a[5]/100, hp: a[6], max: a[7], ammo: a[8]/20, sup: a[9]/50, inv: F&1, shT: F&2, stun: F&4, slow: F&8, burn: F&16, safe: F&32, spinT: F&64, dead: !!(F&128), spT: F&256, rev: F&512, mini: F&1024, dash: F&2048 ? {} : null, jump: a[11] >= 0 ? { t: a[11]/100, T: 1 } : null, resp: a[12]/10, lok: a[13], bnty: a[13], cube: a[13], hero: a[14], skin: a[15], rad: KINDS[a[1]] === 'boss' ? 1.15 : KINDS[a[1]] === 'vault' ? .9 : .4, name: (S.names[a[0]]||{}).name || '', mx: 0, my: 0 }; });
+  S.units = o.u.map(a => { const F = a[10]; return { id: a[0], kind: KINDS[a[1]], tm: a[2], x: f(a[3]), y: f(a[4]), dir: a[5]/100, hp: a[6], max: a[7], ammo: a[8]/20, sup: a[9]/50, inv: F&1, shT: F&2, stun: F&4, slow: F&8, burn: F&16, safe: F&32, spinT: F&64, dead: !!(F&128), spT: F&256, rev: F&512, mini: F&1024, dash: F&2048 ? {} : null, jump: a[11] >= 0 ? { t: a[11]/100, T: 1 } : null, resp: a[12]/10, lok: a[13], bnty: a[13], cube: a[13], hero: a[14], skin: a[15], pw: a[16], rad: KINDS[a[1]] === 'boss' ? 1.15 : KINDS[a[1]] === 'vault' ? .9 : .4, name: (S.names[a[0]]||{}).name || '', mx: 0, my: 0 }; });
   S.bullets = o.b.map(a => ({ id: a[0], x: f(a[1]), y: f(a[2]), an: a[3]/50, a: { v: VIS[a[4]], r: a[6]/50 }, tm: a[5], o: a[7] }));
   S.lobs = o.o.map(a => ({ id: a[0], x0: f(a[1]), y0: f(a[2]), x1: f(a[3]), y1: f(a[4]), t: a[5]/100, T: a[6]/100, a: { v: VIS[a[7]], r: f(a[9]) }, tm: a[8] }));
   S.areas = o.z.map(a => ({ id: a[0], k: ['mine','heal','pool'][a[1]], x: f(a[2]), y: f(a[3]), r: f(a[4]), t: a[5]/10, tm: a[6], v: VIS[a[7]] }));
@@ -546,5 +585,5 @@ function unsnap(o, S) { // writes into a plain client state S (created with view
 }
 function view(mapI, names) { const M = buildMap(mapI); return { mapI, mode: MAPS[mapI].mode, M, t: 0, left: 0, pre: 3, over: null, units: [], bullets: [], lobs: [], areas: [], items: [], ev: [], score: [0, 0], hold: null, ball: null, storm: null, names, zone: M.zones.map(p => ({ x: p[0], y: p[1], own: -1 })) }; }
 
-return { HEROES, MODES, MAPS, VIS, create, step, attack, useSuper, snap, unsnap, view, visible, cell, solid, move, speedOf, autoAim, rngOf, supNeedsAim, byId, buildMap, los, blocked, clamp, TAU };
+return { HEROES, POWERS, spec, specOf, MODES, MAPS, VIS, create, step, attack, useSuper, snap, unsnap, view, visible, cell, solid, move, speedOf, autoAim, rngOf, supNeedsAim, byId, buildMap, los, blocked, clamp, TAU };
 });
