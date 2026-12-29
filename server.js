@@ -16,6 +16,7 @@ const server = http.createServer((req, res) => {
   if (/^\/sabotage\/?$/i.test(u.pathname)) { res.writeHead(302, { location: '/games/sabotage.html' + u.search }); return res.end(); }
   if (/^\/kapow\/?$/i.test(u.pathname)) { res.writeHead(302, { location: '/games/kapow.html' + u.search }); return res.end(); }
   if (/^\/powder\/?$/i.test(u.pathname)) { res.writeHead(302, { location: '/games/powder.html' + u.search }); return res.end(); }
+  if (/^\/(still|hold-?still)\/?$/i.test(u.pathname)) { res.writeHead(302, { location: '/games/still.html' + u.search }); return res.end(); }
   const rel = u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname);
   const file = path.normalize(path.join(PUB, rel));
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }
