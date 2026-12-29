@@ -15,10 +15,12 @@ fs.cpSync(path.join(HERE, 'site'), OUT, { recursive: true });
 
 /* ---------- the front page ---------- */
 const srcset = id => `/art/${id}-480.webp 480w, /art/${id}-960.webp 960w`;
-const arch = g => `<a class="arch${g.big ? ' big' : ''}" id="${g.id}" href="/${g.id}/" style="--i:${Math.abs(g.wall - 4)}"><span class="bay"><span class="pic"><img src="/art/${g.id}-480.webp" srcset="${srcset(g.id)}" sizes="${g.big ? '(max-width:599px) 100vw, 400px' : '(max-width:599px) 130px, 340px'}" width="960" height="1280" alt=""><i class="door l"></i><i class="door r"></i></span><i class="key"></i>${g.big ? '<b class="go">Play</b>' : ''}<span class="last" hidden>Last played</span></span><span class="cap"><span class="name">${esc(g.name)}</span><span class="kind">${esc(g.kind)}</span></span></a>`;
+const arch = g => `<a class="arch${g.big ? ' big' : ''}" id="${g.id}" href="/${g.id}/" data-wall="${g.wall}" style="--i:${Math.abs(g.wall - 4)}"><span class="bay"><span class="pic"><img src="/art/${g.id}-480.webp" srcset="${srcset(g.id)}" sizes="${g.big ? '(max-width:599px) 100vw, 400px' : '(max-width:599px) 130px, 340px'}" width="960" height="1280" alt=""><i class="door l"></i><i class="door r"></i></span><i class="key"></i>${g.big ? '<b class="go">Play</b>' : ''}<span class="last" hidden>Last played</span></span><span class="cap"><span class="name">${esc(g.name)}</span><span class="kind">${esc(g.kind)}</span></span></a>`;
 const row = g => `<li><h3>${esc(g.name)}</h3><p>${esc(g.about)}</p><div class="do"><a class="btn" href="/${g.id}/" aria-label="Play ${esc(g.name)}">Play</a><button class="btn alt" type="button" data-share="${g.id}" data-name="${esc(g.name)}" aria-label="Share ${esc(g.name)}">Share</button></div></li>`;
-const page = read(path.join(HERE, 'template.html')).replaceAll('{{SITE}}', SITE).replace('{{LOCKUP}}', () => read(path.join(HERE, 'logo/lockup.svg'))).replace('{{ARCHES}}', () => [...games].sort((a, b) => a.wall - b.wall).map(arch).join('\n')).replace('{{LIST}}', () => games.map(row).join('\n'));
+const page = read(path.join(HERE, 'template.html')).replaceAll('{{SITE}}', SITE).replace('{{TITLE}}', () => read(path.join(HERE, 'logo/title.svg'))).replace('{{LOCKUP}}', () => read(path.join(HERE, 'logo/lockup.svg'))).replace('{{ARCHES}}', () => [...games].sort((a, b) => a.wall - b.wall).map(arch).join('\n')).replace('{{LIST}}', () => games.map(row).join('\n'));
 write(path.join(OUT, 'index.html'), page);
+// the loading screen needs to know where the crown, the eyes and the rest are on the rendered pictures
+write(path.join(OUT, 'throne/throne.js'), swap(read(path.join(HERE, 'site/throne/throne.js')), 'throne places', '/*PLACES*/{}/*END*/', JSON.stringify(JSON.parse(read(path.join(HERE, 'throne.json'))))));
 
 /* ---------- the games ---------- */
 const pad = read(path.join(HERE, 'logo/pad.svg'));

@@ -1,0 +1,6 @@
+*.exr
+*.bin
+*.npz
+*.jpg
+clouds
+__pycache__/

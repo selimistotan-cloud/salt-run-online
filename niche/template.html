@@ -10,7 +10,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Iştoot Niche"><meta property="og:title" content="Iştoot Niche"><meta property="og:description" content="Seven games, all on one page. Free to play on a phone, tablet or computer."><meta property="og:url" content="{{SITE}}/"><meta property="og:image" content="{{SITE}}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/limelight.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
-<script>try{if(sessionStorage.getItem('niche-open'))document.documentElement.className='open';sessionStorage.setItem('niche-open',1)}catch(e){}</script>
+<script>/* the loading screen plays once per visit */{let seen=0;try{seen=sessionStorage.getItem('niche-open');sessionStorage.setItem('niche-open',1)}catch(e){}document.documentElement.className=seen?'open':'throne waiting'}</script>
 <style>
 /* A white palace front with gold trim. An arcade was first a row of arches, and a niche is an arched alcove in a wall: each game stands in its own. */
 @font-face{font-family:Limelight;src:url(/fonts/limelight.woff2) format("woff2");font-display:swap}
@@ -26,6 +26,7 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:6px}
 
 /* the name, and the cornice under it */
+.frieze a{display:grid;place-items:center;border-radius:20px;color:inherit;text-decoration:none}
 .frieze{display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
 .lockup{display:block;width:min(100%,740px,80vh);height:auto}
 .cornice{height:64px;margin-bottom:-26px;background:
@@ -76,6 +77,23 @@ a{color:inherit}
 @keyframes r{80%{opacity:1}to{transform:rotateY(-98deg);opacity:0;visibility:hidden}}
 .open .door{display:none}
 
+/* the loading screen: the emperor on his throne (throne/throne.js) */
+#throne{display:none}
+.waiting .door{animation-play-state:paused}
+.throne,.throne body{overflow:hidden}
+.throne #throne{display:block;position:fixed;inset:0;z-index:50;overflow:hidden;background:#070913 radial-gradient(ellipse 60% 45% at 50% 42%,#1d2340,#070913);color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#throne canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s}
+#throne.on canvas{opacity:1}
+#throne .card{position:absolute;left:0;right:0;bottom:calc(max(18px,3.4vh) + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:4px;padding:0 20px;transition:opacity .3s}
+#throne .title{width:min(76vw,430px,62vh);height:auto;display:block}
+#tstat{margin:0;min-height:26px;font-size:17px;font-weight:500;text-shadow:0 0 6px #0a0c18,0 1px 3px #0a0c18}
+#tskip{font:600 16px/1 Jost,"Century Gothic",Futura,system-ui,sans-serif;color:#fff;background:rgba(10,12,24,.45);border:2px solid rgba(255,214,120,.75);border-radius:999px;min-height:44px;padding:0 22px 1px;margin-top:4px;cursor:pointer}
+#tskip:focus-visible{outline-color:#fff}
+@media(orientation:landscape) and (max-height:520px){#throne .card{bottom:calc(8px + env(safe-area-inset-bottom));gap:0}#throne .title{width:200px}#tstat{font-size:16px}#tskip{position:absolute;margin:0;bottom:4px;right:calc(16px + env(safe-area-inset-right))}}
+#throne.end .card{opacity:0}
+#throne.white{background:#fff!important}#throne.white canvas{opacity:0;transition:none}
+#throne.out{opacity:0;transition:opacity .7s ease-in .05s;pointer-events:none}
+
 /* with a mouse, the arch you point at opens wider */
 @media(min-width:900px) and (hover:hover){
  .arch{transition:flex-grow .45s cubic-bezier(.25,.7,.2,1)}
@@ -115,12 +133,13 @@ h2{font-size:clamp(28px,4vw,38px)}
 @media(max-width:760px){.list li{grid-template-columns:minmax(0,1fr) auto;gap:8px 14px}.list p{grid-column:1/-1;grid-row:2}.btn{padding:0 17px 1px;font-size:16px;min-height:44px}.list h3{font-size:21px}}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-weight:500;white-space:nowrap;z-index:5}
 #toast[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.door{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.door{display:none}#throne.out{transition:opacity .5s!important}}
 </style>
 </head>
 <body>
+<div id="throne"><canvas aria-hidden="true"></canvas><div class="card">{{TITLE}}<p id="tstat" role="status">Loading</p><button id="tskip" type="button">Skip</button></div></div>
 <header>
-<h1 class="frieze">{{LOCKUP}}</h1>
+<h1 class="frieze"><a id="again" href="/" title="Play the loading screen again">{{LOCKUP}}</a></h1>
 <div class="cornice"></div>
 </header>
 <nav class="wall" aria-label="Games"><div class="arcade">
@@ -142,6 +161,9 @@ const say=m=>{toast.textContent=m;toast.hidden=false;clearTimeout(t);t=setTimeou
 // every game page notes itself, so the arch you came from can say so
 const mark=()=>{let id='';try{id=localStorage.getItem('niche-last')||''}catch(e){}document.querySelectorAll('.arch').forEach(a=>{const l=a.querySelector('.last'),on=a.id===id;if(l)l.hidden=!on})};
 mark();addEventListener('pageshow',mark);
+// the loading screen. If it cannot arrive, the page simply opens. Tapping the logo plays it again
+const d=document.documentElement;if(d.classList.contains('throne')){const s=document.createElement('script'),off=()=>{if(!window.__throne)d.className=''};s.src='/throne/throne.js';s.onerror=off;setTimeout(off,8000);document.head.append(s)}
+document.getElementById('again').addEventListener('click',()=>{try{sessionStorage.removeItem('niche-open')}catch(e){}});
 document.querySelectorAll('[data-share]').forEach(b=>b.addEventListener('click',async()=>{
  const url=location.origin+'/'+b.dataset.share+'/',title=b.dataset.name;
  try{if(navigator.share)await navigator.share({title,url});else{await navigator.clipboard.writeText(url);say('Link copied')}}
