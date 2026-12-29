@@ -1,6 +1,6 @@
 // The Iştoot Niche loading screen.
-// The emperor of games sleeps on his throne in a storm. Each time one of the seven game pictures has loaded, a gem on his crown lights up
-// and throws lightning into that game's arch. When all seven are lit he opens his eyes, strikes, and the palace appears.
+// The emperor of games sleeps on his throne in a storm. Each time one of the eight game pictures has loaded, a gem on his crown lights up
+// and throws lightning into that game's arch. When all eight are lit he opens his eyes, strikes, and the palace appears.
 // The emperor, the arches and the clouds are pictures rendered once, each kind of light on its own, and mixed here on the graphics chip.
 (() => {
 'use strict';
@@ -9,7 +9,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const { min, max, abs, sin, cos, PI, exp, hypot, random, sqrt } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 const P = /*PLACES*/{}/*END*/; // where things are on the pictures, 0 to 1
 const arches = [...document.querySelectorAll('.arch')].sort((a, b) => a.dataset.wall - b.dataset.wall), names = arches.map(a => a.querySelector('.name').textContent), pics = arches.map(a => a.querySelector('img'));
-const ORDER = [0, 6, 1, 5, 2, 4, 3];
+const ORDER = [0, 7, 1, 6, 2, 5, 3, 4], N = 8;
 let gl, dead = false, raf = 0, sound = null;
 window.__throne = 1; // tells the page that this file has arrived
 const rest = [...document.body.children].filter(e => e !== box && e.tagName !== 'SCRIPT'), bar = document.querySelector('meta[name=theme-color]'), barWas = bar && bar.content;
@@ -76,14 +76,15 @@ function size() {
   W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; const d = min(devicePixelRatio || 1, 2); dpr = d * min(1, sqrt(3.2e6 / (W * H * d * d))) * sharp;
   const w = Math.round(W * dpr), h = Math.round(H * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const up = W / H < .95, h1 = up ? min(H * .86, W * 1.86) : min(H * 1.02, W * .92), w1 = h1 * .875; king = [(W - w1) / 2, H - h1 * (up ? .905 : .93), w1, h1]; high = up ? 0 : .04;
-  const top = king[1] + P.keystone[1] * h1, put = (list) => { spots = list.concat(list.slice(0, 3).reverse().map(q => [-q[0], q[1], q[2]])).map(([x, y, h]) => ({ x: W / 2 + x, y, h })); };
+  // each layout gives the four places on the left; the right side mirrors them
+  const top = king[1] + P.keystone[1] * h1, put = (list) => { spots = list.concat(list.slice().reverse().map(q => [-q[0], q[1], q[2]])).map(([x, y, h]) => ({ x: W / 2 + x, y, h })); };
   if (up) { // two rows above the throne. A narrow screen would cut through the columns, so it hides them; on a wide one the outer arches go above their fires
     cut = W < w1 * .9 ? 1 : 0; const s = min(W * .37, top * .44, 250), f = W * .482 - s * .33, y = k => top * k + 8;
-    put(cut ? [[-f, y(.76), s * .89], [-W * .262, y(.30), s], [-f / 3, y(.72), s * .89], [0, y(.25), s]] : [[-f, y(.27), s], [-W * .22, y(.75), s * .89], [-f / 3, y(.225), s], [0, y(.73), s * .89]]);
-  } else { // three on each side of the throne, one above it
+    put(cut ? [[-f, y(.77), s * .89], [-f, y(.29), s * .93], [-f / 3, y(.72), s * .89], [-f / 3, y(.24), s * .93]] : [[-f, y(.27), s], [-W * .205, y(.76), s * .78], [-f / 3, y(.225), s], [-W * .0695, y(.73), s * .78]]);
+  } else { // three on each side of the throne, two above it
     let free = king[0] + w1 * .054; cut = free < H * .30 ? 1 : 0; if (cut) free = king[0] + w1 * .20;
-    const a = min(free * .55, H * .225), g = max(0, (free - 2 * a) / 3), o = W / 2 - g - a / 2, i = W / 2 - free + g + a / 2, h = min(top * 1.02, H * .26);
-    put([[-o, H * .61, a * 1.5], [-i, H * .405, a * 1.5], [-o, H * .20, a * 1.5], [0, h / 2 + 4, h]]);
+    const a = min(free * .55, H * .225), g = max(0, (free - 2 * a) / 3), o = W / 2 - g - a / 2, i = W / 2 - free + g + a / 2, h = min(top * 1.02, H * .25);
+    put([[-o, H * .61, a * 1.5], [-i, H * .405, a * 1.5], [-o, H * .20, a * 1.5], [-h * .36, h / 2 + 12, h]]);
   }
 }
 
@@ -119,16 +120,16 @@ const pt = p => [king[0] + p[0] * king[2], king[1] + p[1] * king[3]];
 function light(i) {
   const o = on[i], s = spots[i]; if (o.go) return; o.go = true; count++; const c = cell(i), im = pics[i];
   if (im.naturalWidth) { ax.drawImage(im, ...c); gl.deleteTexture(tex.art); tex.art = texture(atlas, true); }
-  const g = pt(P.tips[i]), y = s.y - s.h * .12; strike(g[0], g[1], s.x, y, max(14, s.h * .19)); burst(s.x, y, 16, s.h * 1.1); shake = max(shake, .5); if (i < 3) left = max(left, .85); else if (i > 3) right = max(right, .85); else left = right = .7;
+  const g = pt(P.tips[i]), y = s.y - s.h * .12; strike(g[0], g[1], s.x, y, max(14, s.h * .19)); burst(s.x, y, 16, s.h * 1.1); shake = max(shake, .5); if (i < 4) left = max(left, .85); else right = max(right, .85);
   stat.textContent = names[i] + ' is here'; if (sound) sound.crack(.16);
 }
 function finale() { if (end >= 0) return; end = 0; if (hurry) B = { eye: 0, strike: .16, white: .40, out: .92 }; stat.textContent = ''; box.classList.add('end'); }
 function step(dt) {
   T += dt; wait -= dt;
-  if (count < 7 && wait <= 0) { const i = ORDER.find(i => !on[i].go && loaded[i]); if (i !== undefined) { light(i); wait = hurry ? .05 : calm ? .3 : .40; if (count === 7) wait = hurry ? .12 : .62; } else { const j = ORDER.find(i => !on[i].go); if (stat.dataset.n !== '' + j) { stat.dataset.n = '' + j; stat.textContent = 'Summoning ' + names[j]; } } }
-  if (count === 7 && wait <= 0) finale();
+  if (count < N && wait <= 0) { const i = ORDER.find(i => !on[i].go && loaded[i]); if (i !== undefined) { light(i); wait = hurry ? .05 : calm ? .3 : .40; if (count === N) wait = hurry ? .12 : .62; } else { const j = ORDER.find(i => !on[i].go); if (stat.dataset.n !== '' + j) { stat.dataset.n = '' + j; stat.textContent = 'Summoning ' + names[j]; } } }
+  if (count === N && wait <= 0) finale();
   on.forEach(o => { if (o.go) o.t += dt; });
-  keyL += ((.02 + .098 * count + (struck ? .06 : 0)) - keyL) * min(1, dt * (struck ? 14 : 4)); haloL += ((.035 + .088 * count + (struck ? .75 : 0)) - haloL) * min(1, dt * (struck ? 12 : 4));
+  keyL += ((.02 + .686 * count / N + (struck ? .06 : 0)) - keyL) * min(1, dt * (struck ? 14 : 4)); haloL += ((.035 + .616 * count / N + (struck ? .75 : 0)) - haloL) * min(1, dt * (struck ? 12 : 4));
   left *= exp(-dt * 5.2); right *= exp(-dt * 5.2); front *= exp(-dt * 6); shake *= exp(-dt * 6.5);
   if (end >= 0) {
     end += dt; dark = calm || hurry ? 0 : ease(end / .20) * (struck ? 0 : 1); eye = ease((end - B.eye) / (hurry ? .12 : .34));
@@ -143,12 +144,12 @@ function step(dt) {
   for (let i = sparks.length; i--;) { const p = sparks[i]; if ((p.t += dt) > p.life) { sparks.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
 }
 function draw() {
-  const push = 1 + .055 * exp(-T * .55) + (end > 0 ? .07 * ease(end / B.out) : 0), sx = calm ? 0 : sin(T * 71) * shake * 3.2, sy = calm ? 0 : cos(T * 83) * shake * 2.6, amb = (.40 + .030 * count) * (1 - .5 * dark), lit = 1 - .93 * dark, sun = pt(P.shell); sun[0] += sx; sun[1] = mix(H * .5, sun[1], push) + sy;
+  const push = 1 + .055 * exp(-T * .55) + (end > 0 ? .07 * ease(end / B.out) : 0), sx = calm ? 0 : sin(T * 71) * shake * 3.2, sy = calm ? 0 : cos(T * 83) * shake * 2.6, amb = (.40 + .21 * count / N) * (1 - .5 * dark), lit = 1 - .93 * dark, sun = pt(P.shell); sun[0] += sx; sun[1] = mix(H * .5, sun[1], push) + sy;
   const z = r => [W / 2 + (r[0] - W / 2) * push + sx, H * .62 + (r[1] - H * .62) * push + sy, r[2] * push, r[3] * push];
   gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND); const mid = tall ? [.5, .645] : [.5, .5], sh = 1.03 * max(sun[1] / mid[1], (H - sun[1]) / (1 - mid[1]), tall ? W * 2 : W * .74), sc = [max(W * 1.03, tall ? sh / 2 : sh), sh];
   rect('sky', [0, 0, W, H], { a: tex.sky, sun, t: T, amb, halo: haloL * .62 * lit, bl: left * .85, br: right * .85, sc, mid });
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  [...ORDER].reverse().forEach(i => { const s = spots[i], o = on[i], bob = calm ? 0 : sin(T * .9 + i * 1.7) * s.h * .018, h = s.h, w = h / 1.5, l = o.go ? ease(o.t / .22) : 0, fl = o.go && !calm ? exp(-o.t * 5.5) : 0, c = cell(i); rect('arch', z([s.x - w / 2, s.y - h / 2 + bob, w, h]), { a: tex.archA, b: tex.archB, m: tex.art, cell: c.map(v => v / 1024), op: [P.arch.left[0], P.arch.right[0], P.arch.spring[1], P.arch.base[1]], lit: l * (1 + fl * 1.6) * (1 - .8 * dark), show: l * (1 - .55 * dark), fl: fl * .9, amb, bolt: (i < 3 ? left : right) * .8 }); });
+  [...ORDER].reverse().forEach(i => { const s = spots[i], o = on[i], bob = calm ? 0 : sin(T * .9 + i * 1.7) * s.h * .018, h = s.h, w = h / 1.5, l = o.go ? ease(o.t / .22) : 0, fl = o.go && !calm ? exp(-o.t * 5.5) : 0, c = cell(i); rect('arch', z([s.x - w / 2, s.y - h / 2 + bob, w, h]), { a: tex.archA, b: tex.archB, m: tex.art, cell: c.map(v => v / 1024), op: [P.arch.left[0], P.arch.right[0], P.arch.spring[1], P.arch.base[1]], lit: l * (1 + fl * 1.6) * (1 - .8 * dark), show: l * (1 - .55 * dark), fl: fl * .9, amb, bolt: (i < 4 ? left : right) * .8 }); });
   rect('king', z(king), { a: tex.storm, b: tex.key, c: tex.halo, d: tex.bolt, w: [amb, keyL * lit, haloL * .62 * lit, max(front, (left + right) * .20)], eL: P.eyeL, eR: P.eyeR, un: P.unit, eye, cut, rage: struck ? ease((end - B.strike) / .1) : 0 });
   if (!cut) P.columns.forEach((c, i) => { const k = king[3], q = pt(c); rect('fire', z([q[0] - k * .055, q[1] - k * .128, k * .11, k * .135]), { t: calm ? 1 : T, s: i * 7.3 + 1, k: 1 }); });
   const bw = max(W * 1.3, H * .92), bh = bw * .375; [[.775, .86, .02, .004, .62], [.815, 1, .33, -.006, .86], [.885, 1.12, .12, .009, .96]].forEach(([y, k, sh, v, op], i) => rect('bank', [W / 2 - bw * k / 2, H * (y - high) - bh * k * .42 + sy * i * .4, bw * k, bh * k * 1.25], { a: tex.bank, amb: amb * 1.15, halo: haloL * (.50 - .08 * i) * lit, bl: (left + right) * .22 + front * .4, op, sh: sh + T * v }));

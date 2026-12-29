@@ -116,7 +116,7 @@ for i,(x,y) in enumerate([(0,-7.2),(7.2,0),(-7.2,0),(0,7.2)]):
 # sleeping eyes and a calm mouth, inlaid in dark enamel
 for sx in(-1,1): head.append(tube([hp(sx*6.4+3.9*math.cos(a),-3.6+2.7*math.sin(a),FR+.012) for a in [math.pi*i/16 for i in range(17)]],.017,enamel))
 head.append(tube([hp(-3.6+7.2*i/12,5.2+1.5*math.sin(math.pi*i/12),FR+.012) for i in range(13)],.014,enamel))
-# crown: a band and seven rays, one for each game
+# crown: a band and eight rays, one for each game
 CZ=.62; seg=96; band=[]
 prof=[(.72,-.12),(.76,-.10),(.77,-.06),(.745,-.035),(.745,.09),(.775,.115),(.775,.155),(.74,.175),(.70,.165),(.70,-.12)]
 v=[];f=[];N=len(prof)
@@ -129,9 +129,9 @@ head.append(mesh('band',v,f,gold))
 for i in range(9):
     a=math.radians(-160+i*17.5); c=(.752*math.cos(a),.752*.62*math.sin(a),CZ+.028); head.append(ball(c,.052 if i%2 else .068,gem if i%2==0 else porcelain,(1,.7,1)))
 tips=[]
-for i in range(7):
-    th=math.radians(-63+21*i); L=1.26-.13*abs(i-3); bx=.60*math.sin(th); by=-.24*math.cos(th)-.02; base=Vector((bx,by,CZ+.12)); di=Vector((math.sin(th),.06,math.cos(th))).normalized(); side=di.cross(Vector((0,-1,0))).normalized(); fw=side.cross(di).normalized()
-    w0,w1=.09,.14; pts=[]
+for i in range(8):
+    th=math.radians(-66.5+19*i); L=1.27-.13*(abs(i-3.5)-.5); bx=.60*math.sin(th); by=-.24*math.cos(th)-.02; base=Vector((bx,by,CZ+.12)); di=Vector((math.sin(th),.06,math.cos(th))).normalized(); side=di.cross(Vector((0,-1,0))).normalized(); fw=side.cross(di).normalized()
+    w0,w1=.084,.126; pts=[]
     rings=[(0,w0,.028),(.30,w1,.036),(.72,w0*.62,.024),(1,.012,.008)]; vv=[]
     for q,ww,tt in rings:
         c=base+di*L*q; vv+=[c+side*ww,c+fw*tt*1.5,c-side*ww,c-fw*tt]
@@ -140,7 +140,7 @@ for i in range(7):
         for s_ in range(4): ff.append((q*4+s_,q*4+(s_+1)%4,(q+1)*4+(s_+1)%4,(q+1)*4+s_))
     ff+= [(0,3,2,1),(12,13,14,15)]
     o=mesh('ray',vv,ff,gold,False); q=o.modifiers.new('b','BEVEL'); q.width=.006; q.segments=2; head.append(o)
-    tip=base+di*(L+.055); tips.append(tip); head.append(ball(tip,.088 if i!=3 else .112,gem)); head.append(ball(base+di*(L-.02),.044,goldp))
+    tip=base+di*(L+.055); tips.append(tip); head.append(ball(tip,.086 if i not in(3,4) else .104,gem)); head.append(ball(base+di*(L-.02),.044,goldp))
 R0=Matrix.Translation(HC)@Matrix.Rotation(TILT,4,'X')
 for o in head: o.matrix_world=R0@o.matrix_world if o.type!='CURVE' or o.rotation_euler.x==0 else R0@(Matrix.Translation(o.location)@Matrix.Rotation(math.pi/2,4,'X'))
 # ---------- robe ----------

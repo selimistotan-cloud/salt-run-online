@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Iştoot Niche</title>
-<meta name="description" content="Seven games by Iştoot Niche, all on one page. Free to play on a phone, tablet or computer.">
+<meta name="description" content="Eight games by Iştoot Niche, all on one page. Free to play on a phone, tablet or computer.">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="{{SITE}}/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Iştoot Niche"><meta property="og:title" content="Iştoot Niche"><meta property="og:description" content="Seven games, all on one page. Free to play on a phone, tablet or computer."><meta property="og:url" content="{{SITE}}/"><meta property="og:image" content="{{SITE}}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Iştoot Niche"><meta property="og:title" content="Iştoot Niche"><meta property="og:description" content="Eight games, all on one page. Free to play on a phone, tablet or computer."><meta property="og:url" content="{{SITE}}/"><meta property="og:image" content="{{SITE}}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/limelight.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* the loading screen plays once per visit */{let seen=0;try{seen=sessionStorage.getItem('niche-open');sessionStorage.setItem('niche-open',1)}catch(e){}document.documentElement.className=seen?'open':'throne waiting'}</script>
@@ -40,9 +40,9 @@ a{color:inherit}
 
 /* the arches */
 .wall{overflow:hidden}
-.arcade{--gap:40px;--s:clamp(176px,31vh,350px);--ring:9px;--col:20px;--cap:86px;display:flex;align-items:flex-end;gap:var(--gap);max-width:1400px;margin:0 auto;padding:40px calc(var(--gap) + 6px) 0}
+.arcade{--gap:36px;--s:clamp(176px,31vh,350px);--ring:9px;--col:20px;--cap:86px;display:flex;align-items:flex-end;gap:var(--gap);max-width:1540px;margin:0 auto;padding:40px calc(var(--gap) + 6px) 0}
 .arch{display:block;position:relative;flex:1 1 0;container-type:inline-size;text-decoration:none;text-align:center}
-.arch.big{flex-grow:2.6}
+.arch.big{flex-grow:2}
 .bay{display:block;position:relative;height:calc(var(--s) + 90px);height:calc(var(--s) + 50cqw);border-radius:999px 999px 0 0;background:#1d1608;box-shadow:0 0 0 3px var(--gold),0 0 0 4px var(--edge),0 0 0 var(--ring) #fff,0 0 0 calc(var(--ring) + 1px) var(--sh3),3px 5px 12px calc(var(--ring) + 1px) rgba(74,80,112,.3)}
 .pic{position:absolute;inset:0;border-radius:inherit;overflow:hidden;perspective:900px}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -95,23 +95,23 @@ a{color:inherit}
 #throne.out{opacity:0;transition:opacity .7s ease-in .05s;pointer-events:none}
 
 /* with a mouse, the arch you point at opens wider */
-@media(min-width:900px) and (hover:hover){
+@media(min-width:1200px) and (hover:hover){
  .arch{transition:flex-grow .45s cubic-bezier(.25,.7,.2,1)}
  .arcade:has(.arch:not(.big):is(:hover,:focus-visible)) .big{flex-grow:1.5}
  .arch:not(.big):is(:hover,:focus-visible){flex-grow:2.1}
 }
-/* tablet held upright: three arches, then four */
-@media(max-width:899px){
- .arcade{--gap:34px;--s:min(25vh,250px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;row-gap:34px;padding-top:44px}
- .big{grid-column:span 2;order:2}#powder{order:1}#kapow{order:3}#krampus{order:4}#hush{order:5}#brawl{order:6}#huesos{order:7}
+/* tablet: the two big arches between two small ones, then four */
+@media(max-width:1199px){
+ .arcade{--gap:34px;--s:min(25vh,250px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:end;row-gap:34px;padding-top:44px}
+ .arch{grid-column:span 3;order:4}.arch.big{grid-column:span 4;order:2}#powder,#kapow{grid-column:span 2}#powder{order:1}#kapow{order:3}
 }
-/* phone: one big arch, then two rows of three */
-@media(max-width:599px){
+/* phone: two big arches, then two rows of three */
+@media(max-width:719px){
  body{font-size:16px}
  .cornice{height:44px;margin-bottom:-14px;background-size:100% 3px,100% 1px,100% 5px,100% 8px,100% 1px,100% 3px,100% 26px;background-position:0 0,0 3px,0 4px,50% 9px,0 17px,0 18px,0 21px}
- .arcade{--gap:24px;--ring:6px;--col:13px;--cap:80px;--s:92px;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px;padding:30px 24px 0}
- .arch.big{--s:106px;--cap:80px;grid-column:1/-1;order:1}.big .pic img{object-position:50% 66%}.go{font-size:18px;padding:12px 28px 13px;bottom:12px}#powder{order:2}#krampus{order:3}#hush{order:4}#brawl{order:5}#huesos{order:6}#kapow{order:7}
- .cap{padding-top:18px}.name{font-size:17px}.kind{font-size:14px;line-height:1.2;margin-top:2px}.big .name{font-size:29px}.big .kind{font-size:16px}
+ .arcade{--gap:24px;--ring:6px;--col:13px;--cap:80px;--s:92px;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:22px;padding:30px 24px 0}
+ .arch.big{--s:122px;--cap:74px;grid-column:span 3;order:1}.arch,#powder,#kapow{grid-column:span 2;order:2}.go{font-size:18px;padding:12px 28px 13px;bottom:12px}
+ .cap{padding-top:18px}.name{font-size:17px}.kind{font-size:14px;line-height:1.2;margin-top:2px}.big .name{font-size:22px;margin-inline:-12px}.big .kind{font-size:15px}
  .key{width:16px;height:20px;margin-left:-8px;top:-10px}.last{font-size:13px;padding:5px 9px 6px;bottom:-10px}
 }
 
