@@ -2,7 +2,7 @@
   { "id": "poyraz", "wall": 4, "big": true, "name": "Poyraz Wing", "kind": "Jet dogfights", "about": "Fly a fighter jet through flooded canyons. Lock missiles, drop flares and take on rival aces over six missions." },
   { "id": "siren", "wall": 5, "big": true, "name": "Siren Storm", "kind": "Police chases", "about": "Grab bags of cash in a rainy neon city, shake off police cars and a helicopter, then jump the raised bridge to escape." },
   { "id": "powder", "wall": 2, "name": "Powder Panic", "kind": "Snowboarding", "about": "Snowboard into a sunset above the clouds. Race five riders, outrun an avalanche, or chase the biggest tricks in 90 seconds." },
-  { "id": "krampus", "wall": 1, "name": "Krampus Lane", "kind": "Horror", "about": "Six winter nights on one street. Keep the fire lit, hold the doors, and hide when you hear his bells." },
+  { "id": "krampus", "wall": 1, "name": "Krampus Lane", "kind": "Online horror", "about": "Six winter nights on one street, alone or with up to three friends. Keep the fire lit, hold the doors, and hide when you hear his bells." },
   { "id": "hush", "wall": 3, "name": "The Hush", "kind": "Horror", "about": "You are alone at an Antarctic station. Keep the stove burning, mend the radio, and be careful when the wind goes quiet." },
   { "id": "brawl", "wall": 8, "name": "Breakfast Brawl", "kind": "Card battles", "about": "Build a deck of eight food fighters, cross the river of tea and smash the red teapot." },
   { "id": "huesos", "wall": 7, "name": "Huesos", "kind": "Horror", "about": "Survive six nights on the plains with El Silbón. A loud whistle means he is far away. A faint one means he is behind you." },

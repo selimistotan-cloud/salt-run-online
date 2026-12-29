@@ -8,6 +8,7 @@ Render static site `istoot-niche`, branch `istoot-niche`, build command `node ni
 - `template.html` : the front page. `logo/` holds the name and the controller as SVG.
 - `games/<id>/` : each game exactly as it was made (copied from its Claude artifact). To update one, replace its files here. The build adds the "Iştoot Niche" back button, the page description and the link preview, and stops with an error if it cannot find the credit line it replaces.
 - Kapow Bazaar is not in `games/`. The build takes it from the arcade's `public/games/kapow.html` and `public/lib/`. Merge `main` into this branch to pick up changes to it. Its online rooms still run on the arcade's server (`site/lib/room-socket.js` wakes it up first).
+- Krampus Lane has online lobbies for up to 4 players. They run on the arcade's server (`/ws-krampus`, `krampus-server.js` on `main`); `games/krampus/net.js` wakes it up first.
 - `site/` : copied as is. `art/<id>-480.webp` and `-960.webp` are the arch pictures (3:4), `art/<id>-card.jpg` is the link preview (1200x630), `og.jpg` is the front page's preview.
 
 ## The loading screen
