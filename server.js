@@ -30,6 +30,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 const crew = require('./crew-server');
 const kapow = require('./kapow-server');
 const powder = require('./powder-server');
+const krampus = require('./krampus-server');
 // route WebSocket upgrades: /ws for Salt Run, /ws-crew for Sabotage Station
 server.on('upgrade', (req, socket, head) => {
   const p = new URL(req.url, 'http://localhost').pathname;
@@ -37,6 +38,7 @@ server.on('upgrade', (req, socket, head) => {
   else if (p === '/ws-crew') crew.wss.handleUpgrade(req, socket, head, ws => crew.wss.emit('connection', ws, req));
   else if (p === '/ws-kapow') kapow.wss.handleUpgrade(req, socket, head, ws => kapow.wss.emit('connection', ws, req));
   else if (p === '/ws-powder') powder.wss.handleUpgrade(req, socket, head, ws => powder.wss.emit('connection', ws, req));
+  else if (p === '/ws-krampus') krampus.wss.handleUpgrade(req, socket, head, ws => krampus.wss.emit('connection', ws, req));
   else socket.destroy();
 });
 const rooms = new Map();
