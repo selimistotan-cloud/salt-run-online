@@ -502,6 +502,7 @@ const pl=document.getElementById('player'),pf=document.getElementById('pframe'),
 const vp=document.querySelector('meta[name=viewport]'),vp0=vp.content,lockZoom=on=>{vp.content=on?vp0+',maximum-scale=1,user-scalable=no':vp0};
 for(const n of ['gesturestart','gesturechange'])document.addEventListener(n,e=>{if(pl.classList.contains('on'))e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&pl.classList.contains('on')&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey&&pl.classList.contains('on'))e.preventDefault()},{passive:false});
 const route=()=>{const id=location.hash.slice(1);const g=games.find(x=>x.id===id);lockZoom(!!g);
  if(g){remember(g.id);pt.innerHTML='<i></i>';pt.append(g.t);pl.style.setProperty('--pc',g.c);const src='games/'+g.id+'.html';if(pf.getAttribute('src')!==src)pf.src=src;pl.classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>{try{pf.focus()}catch(e){}},300)}
  else{pl.classList.remove('on');pf.removeAttribute('src');pf.src='about:blank';document.body.style.overflow=''}};
