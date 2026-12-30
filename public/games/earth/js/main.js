@@ -285,10 +285,10 @@ function lens(h) { cam.near = Math.max(.02, h * (fpv > .5 ? .02 : .06)); cam.far
 /* ---------- one frame ---------- */
 let last = 0, slow = 0, fast = 0, warm = 0, avg = 16, resCap = 1, raisedT = 1e9;
 function loop(t) {
-  requestAnimationFrame(loop); if (API.manual) { last = t; return; } let dt = (t - last) / 1000; last = t; if (dt > 1 || dt < 0) dt = .016; if (!document.hidden) adapt(dt * 1000); dt = Math.min(dt, .12); try { frame(dt, false); } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); UI.crash(e); } }
+  requestAnimationFrame(loop); if (API.manual) { last = t; return; } let dt = (t - last) / 1000; last = t; if (dt < 0) dt = .016; if (!document.hidden) adapt(dt * 1000); dt = Math.min(dt, .12); try { frame(dt, false); } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); UI.crash(e); } }
 }
 function adapt(ms) {                       // keep it smooth on slower tablets by drawing fewer pixels first (all times in ms)
-  if (G.mode !== 'play' || G.paused) { warm = 0; return; } if (ms > 1200) return; warm += ms; raisedT += ms; if (warm < 1500) return;
+  if (G.mode !== 'play' && !(G.mode === 'dive' && ms > 120) || G.paused) { warm = 0; return; } if (ms > 4000) return; ms = Math.min(ms, 1000); warm += ms; raisedT += ms; if (warm < 1500) return;
   avg += (ms - avg) * (1 - Math.exp(-ms / 350)); slow = avg > 23 ? slow + ms * (avg > 42 ? 2.2 : 1) : Math.max(0, slow - ms * 2); fast = avg < 17.6 ? fast + ms : 0;
   if (slow > 900) {
     slow = fast = 0; warm = 700; if (raisedT < 12000) resCap = resK / 1.08; const step = set.quality === 'auto' && qName !== 'low';

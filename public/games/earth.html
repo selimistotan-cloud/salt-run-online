@@ -76,6 +76,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"><\/script>');   // a second place to get it from</script>
 <script src="earth/js/earth-map.js"></script>
 <script src="earth/js/cake-core.js"></script>
 <script src="earth/js/cake-textures.js"></script>
@@ -91,6 +92,9 @@
 <script src="earth/js/input.js"></script>
 <script src="earth/js/ui.js"></script>
 <script src="earth/js/main.js"></script>
-<script>Game.boot().catch(e => { console.error(e); UI.crash(e); });</script>
+<script>
+if (window.THREE && typeof Game !== 'undefined') Game.boot().catch(e => { console.error(e); UI.crash(e); });
+else { const o = document.getElementById('oops'); o.hidden = false; o.textContent = 'A part of the game could not be downloaded. Check your internet connection, then reload the page.'; }
+</script>
 </body>
 </html>
