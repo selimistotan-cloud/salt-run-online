@@ -8,8 +8,8 @@ import { Pip, SKINS, skinMaterial, PART, partGeo, rig, mawMaterial, frillMateria
 export const LOOK = {
   pip: { ty: 1.66, fp: 1.74, D: 2.75, side: .52, mouth: [1.62, .34], face: 1.62, eat: [1.74, 1.68, 1.25, .44], aim: 1.42, aimP: 1.74, near: 0, foot: .34 },
   dot: { ty: 1.05, fp: .92, D: 2.9, side: .30, mouth: [.74, .62], face: .80, eat: [.80, .78, 1.75, .92], aim: .74, aimP: .70, near: .34, foot: .55, lum: .9 },
-  gus: { ty: 1.62, fp: 1.35, D: 3.3, side: .75, mouth: [1.02, .55], face: 1.15, eat: [1.10, 1.06, 1.75, .62], aim: 1.00, aimP: 1.20, near: .10, foot: .62, lum: .5 },
-  wick: { ty: 1.90, fp: 1.95, D: 2.9, side: .55, mouth: [1.80, .30], face: 1.85, eat: [1.96, 1.90, 1.35, .46], aim: 1.62, aimP: 1.95, near: -.10, foot: .22, lum: .4 },
+  gus: { ty: 1.46, fp: 1.35, D: 3.1, side: .62, mouth: [1.02, .55], face: 1.15, eat: [1.10, 1.06, 1.75, .62], aim: 1.00, aimP: 1.20, near: .10, foot: .62, lum: .5 },
+  wick: { ty: 1.66, fp: 1.95, D: 2.9, side: .55, mouth: [1.80, .30], face: 1.85, eat: [1.96, 1.90, 1.35, .46], aim: 1.62, aimP: 1.95, near: -.10, foot: .22, lum: .4 },
 };
 
 // ---- a mouth that opens: skull, jaw, two rows of teeth and the red skin between them -----------------------
