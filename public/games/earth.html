@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eat The Earth</title>
+<meta name="claude:search" content="Eat The Earth is a 3D browser game where the whole planet is made of layered cake and all you do is eat it. You start as a tiny baby with a baby fork and grow with every bite through fourteen utensils, from baby spoon and ladle to whisk, frying pan and golden spork, until you are bigger than the Earth. Bright, shiny Unity-style graphics with frosting continents, candy trees and gingerbread houses. Similar to eat-and-grow and Katamari-style games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1030">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Chango&display=swap">
+<link rel="stylesheet" href="earth/css/game.css">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="ui">
+  <section id="title" class="screen">
+    <div class="poster">
+      <h1 aria-label="Eat The Earth"><span class="l1"><span>Eat</span><span class="mid">The</span></span><span>Earth</span></h1>
+      <p class="tag">The whole planet is cake. Start with a baby fork.</p>
+      <div id="loading"><div class="bar"><i id="loadfill"></i></div><p id="loadtext">Preheating the oven</p></div>
+      <div id="menu" hidden>
+        <button id="play" class="big">Start eating</button>
+        <button id="cont" class="big soft" hidden>Keep eating</button>
+        <div class="row"><button id="look" class="small">Change baby</button><button id="opt" class="small">Settings</button><button id="fullB" class="small" hidden>Full screen</button></div>
+        <p id="best" hidden></p>
+      </div>
+    </div>
+    <p class="credit">Iştoot Studios</p>
+  </section>
+
+  <section id="hud" class="screen" hidden>
+    <div class="top">
+      <div class="tall"><b id="tall">60 cm</b><small>tall</small></div>
+      <div class="grow"><span class="ic"><img id="icNow" alt=""></span><div class="meter"><i id="growfill"></i><em id="toolname">Baby Fork</em></div><span class="ic next"><img id="icNext" alt=""></span></div>
+      <div class="right"><div class="globe"><canvas id="globe" width="72" height="72"></canvas><small id="pct">0%</small></div><button id="pauseBtn" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.4" height="14" rx="1.6"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.6"/></svg></button></div>
+    </div>
+    <div id="rush" hidden><i></i></div>
+    <div id="noms" aria-hidden="true"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="hint"></div>
+    <div id="spybar" hidden><b>Look-only view</b><span id="spytext"></span></div>
+    <div id="stick" hidden><i></i></div>
+    <div id="pads"><button id="hopBtn" class="pad hop" aria-label="Hop"><svg viewBox="0 0 24 24"><path d="M12 4.2 19.4 12l-2.3 2.2-3.4-3.5V20h-3.4v-9.3l-3.4 3.5L4.600 12z"/></svg></button><button id="eatBtn" class="pad eat"><img id="eatIc" alt=""><span>Eat</span></button></div>
+  </section>
+
+  <section id="banner" hidden aria-live="polite"><small>New utensil</small><b id="bannerName"></b><span id="bannerTall"></span></section>
+
+  <section id="pause" class="screen sheet" hidden>
+    <div class="panel">
+      <header><h2 id="pTitle">Snack break</h2><button id="resume" class="big">Keep eating</button></header>
+      <div class="opts">
+        <div class="opt"><label id="lq">Graphics</label><div class="seg" id="segQ" role="group" aria-labelledby="lq"><button data-v="auto">Auto</button><button data-v="low">Fast</button><button data-v="medium">Nice</button><button data-v="high">Best</button></div></div>
+        <div class="opt"><label id="lv">Camera</label><div class="seg" id="segV" role="group" aria-labelledby="lv"><button data-v="behind">Behind the baby</button><button data-v="eyes">Baby’s eyes</button></div></div>
+        <div class="opt"><label for="vS">Sounds</label><input type="range" id="vS" min="0" max="1" step=".05"></div>
+        <div class="opt"><label for="vM">Music</label><input type="range" id="vM" min="0" max="1" step=".05"></div>
+        <div class="opt"><label for="vL">Look speed</label><input type="range" id="vL" min=".4" max="2" step=".1"></div>
+        <div class="opt spy" id="spyRow"><div><label for="spy">Look-only view</label><p>Only what the baby looks at gets drawn. Turn this on to watch the world appear as you look around.</p><p id="drawn"></p></div><input type="checkbox" id="spy" class="sw"></div>
+      </div>
+      <div id="book"><h3>Tasted so far <span id="bookN"></span></h3><ul id="bookL"></ul></div>
+      <p class="keys">Space hops. C changes the camera. V turns look-only view on and off. M mutes. Esc is a snack break.</p>
+      <div class="row" id="quitRow"><button id="again" class="small">New Earth</button><button id="quit" class="small">Quit to title</button></div>
+    </div>
+  </section>
+
+  <section id="final" class="screen sheet side" hidden>
+    <div class="panel">
+      <h2 id="fTitle">You ate the Earth!</h2>
+      <dl id="stats"></dl>
+      <button id="moon" class="big">Dessert: eat the Moon</button>
+      <button id="rebake" class="big soft">Bake a new Earth</button>
+    </div>
+  </section>
+  <div id="fade"></div>
+  <div id="oops" hidden></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="earth/js/earth-map.js"></script>
+<script src="earth/js/cake-core.js"></script>
+<script src="earth/js/cake-textures.js"></script>
+<script src="earth/js/gfx.js"></script>
+<script src="earth/js/planet.js"></script>
+<script src="earth/js/model.js"></script>
+<script src="earth/js/tools.js"></script>
+<script src="earth/js/hero.js"></script>
+<script src="earth/js/snacks.js"></script>
+<script src="earth/js/field.js"></script>
+<script src="earth/js/fx.js"></script>
+<script src="earth/js/audio.js"></script>
+<script src="earth/js/input.js"></script>
+<script src="earth/js/ui.js"></script>
+<script src="earth/js/main.js"></script>
+<script>Game.boot().catch(e => { console.error(e); UI.crash(e); });</script>
+</body>
+</html>
