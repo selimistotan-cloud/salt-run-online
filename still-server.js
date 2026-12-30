@@ -1,10 +1,10 @@
-// Hold Still online rooms: up to 6 people in one round, one of them Pip, the computer in every empty place.
+// Hold Still online rooms: up to 6 people in one round, one of them the monster, the computer in every empty place.
 // One player's device (the host) runs the rules; everybody moves their own body. The server keeps the rooms,
 // deals out the places, passes positions and events on, and hands the host job over if that device goes quiet.
 // Typed names are only used in private rooms; in quick match everybody gets an animal name.
 const { WebSocketServer } = require('ws');
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
-const rooms = new Map(), MAX = 6, MAX_ROOMS = 60, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAPS = ['forest', 'mine', 'school'], DIFFS = ['easy', 'normal', 'night'], ANIMALS = ['Fox', 'Owl', 'Badger', 'Moth', 'Otter', 'Crow', 'Hare', 'Newt'], WAIT = 20;
+const rooms = new Map(), MAX = 6, MAX_ROOMS = 60, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAPS = ['forest', 'mine', 'school'], DIFFS = ['easy', 'normal', 'night'], MONS = 4, ANIMALS = ['Fox', 'Owl', 'Badger', 'Moth', 'Otter', 'Crow', 'Hare', 'Newt'], WAIT = 20;
 let nextId = 1;
 const newCode = () => { let c; do { c = Array.from({ length: 4 }, () => LETTERS[Math.random() * LETTERS.length | 0]).join(''); } while (rooms.has(c)); return c; };
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 12) || 'Player';
@@ -13,7 +13,7 @@ const send = (ws, s) => { if (ws.readyState === 1 && ws.bufferedAmount < 262144)
 const cast = (r, o, not) => { const s = JSON.stringify(o); for (const p of r.players) if (p !== not) send(p.ws, s); };
 // only numbers, booleans, null and short machine words get through, never a sentence
 const clean = (v, d = 0) => { if (typeof v === 'number') return Number.isFinite(v) ? Math.round(Math.max(-1e13, Math.min(1e13, v)) * 1000) / 1000 : 0; if (typeof v === 'boolean') return v; if (typeof v === 'string') return /^[a-z0-9]{1,14}$/.test(v) ? v : ''; if (d > 5 || !v || typeof v !== 'object') return null; if (Array.isArray(v)) return v.slice(0, 60).map(x => clean(x, d + 1)); const o = {}; for (const k of Object.keys(v).slice(0, 24)) if (/^[A-Za-z0-9]{1,8}$/.test(k)) o[k] = clean(v[k], d + 1); return o; };
-const lobby = r => cast(r, { t: 'lobby', code: r.code, quick: r.quick, owner: r.players[0] && r.players[0].id, map: r.map, diff: r.diff, busy: !!r.round, cd: Math.max(0, Math.ceil(r.cd)), players: r.players.map(p => ({ id: p.id, name: p.name, wish: p.wish, in: p.seat >= 0 })) });
+const lobby = r => cast(r, { t: 'lobby', code: r.code, quick: r.quick, owner: r.players[0] && r.players[0].id, map: r.map, diff: r.diff, busy: !!r.round, cd: Math.max(0, Math.ceil(r.cd)), players: r.players.map(p => ({ id: p.id, name: p.name, wish: p.wish, mon: p.mon, in: p.seat >= 0 })) });
 
 function start(r) {
   if (r.round || !r.players.length) return; r.cd = 0; if (r.quick) r.map = MAPS[Math.random() * 3 | 0];
@@ -23,7 +23,7 @@ function start(r) {
   const free = [0, 1, 2, 3, 4]; for (let i = 4; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [free[i], free[j]] = [free[j], free[i]]; }
   for (const p of r.players) { p.seat = p === pip ? 5 : free.length ? free.pop() : -1; p.ready = false; p.away = false; p.last = null; p.seen = Date.now(); }
   const inn = r.players.filter(p => p.seat >= 0); r.round = { host: (inn.find(p => p !== pip) || inn[0]).id, begun: false, at: Date.now(), beat: Date.now() };
-  cast(r, { t: 'go', seed: 1 + (Math.random() * 1e9 | 0), map: r.map, diff: r.diff, host: r.round.host, seats: inn.map(p => ({ seat: p.seat, id: p.id, name: p.name, skin: p.skin })) }); lobby(r);
+  cast(r, { t: 'go', seed: 1 + (Math.random() * 1e9 | 0), map: r.map, diff: r.diff, mon: pip ? pip.mon : r.quick ? Math.random() * MONS | 0 : r.players[0].mon, host: r.round.host, seats: inn.map(p => ({ seat: p.seat, id: p.id, name: p.name, skin: p.skin })) }); lobby(r);
 }
 function begin(r) { const q = r.round; if (!q || q.begun) return; q.begun = true; q.at = q.beat = Date.now(); for (const p of r.players) p.seen = Date.now(); cast(r, { t: 'run', host: q.host }); }
 function end(r) { if (!r.round) return; r.round = null; for (const p of r.players) p.seat = -1; if (r.quick) r.cd = WAIT; cast(r, { t: 'end' }); lobby(r); }
@@ -41,7 +41,7 @@ wss.on('connection', ws => {
       else if (code) { r = rooms.get(code); if (!r || r.quick) return send(ws, { t: 'err', why: 'none' }); }
       if (!r) { if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', why: 'busy' }); r = { code: newCode(), players: [], quick: !!m.quick, map: MAPS[int(m.map, 0, 2)], diff: m.quick ? 'normal' : DIFFS[int(m.diff, 0, 2)], round: null, cd: m.quick ? WAIT : 0 }; rooms.set(r.code, r); }
       if (r.players.length >= MAX) return send(ws, { t: 'err', why: 'full' });
-      const name = r.quick ? ANIMALS.find(a => !r.players.some(p => p.name === a)) : cleanName(m.name); me = { id: nextId++, ws, name, wish: int(m.wish, 0, 2), skin: int(m.skin, 0, 5), seat: -1, was: 0, ready: false, away: false, seen: Date.now(), last: null }; r.players.push(me); room = r;
+      const name = r.quick ? ANIMALS.find(a => !r.players.some(p => p.name === a)) : cleanName(m.name); me = { id: nextId++, ws, name, wish: int(m.wish, 0, 2), skin: int(m.skin, 0, 5), mon: int(m.mon, 0, MONS - 1), seat: -1, was: 0, ready: false, away: false, seen: Date.now(), last: null }; r.players.push(me); room = r;
       send(ws, { t: 'hi', id: me.id }); console.log(`hold still ${r.code}: ${r.players.length}/${MAX}`); return lobby(r);
     }
     if (!me) return; const r = room, q = r.round, inn = q && me.seat >= 0;
@@ -51,7 +51,7 @@ wss.on('connection', ws => {
     else if (m.t === 'q') { if (inn) { const h = r.players.find(p => p.id === q.host); if (h && h !== me) send(h.ws, { t: 'q', seat: me.seat, e: clean(m.e) }); } }
     else if (m.t === 'ready') { if (!inn) return; me.ready = true; me.seen = Date.now(); if (!q.begun && r.players.filter(p => p.seat >= 0).every(p => p.ready)) begin(r); }
     else if (m.t === 'over') { if (inn && q.host === me.id && q.begun) end(r); }
-    else if (m.t === 'set') { me.wish = int(m.wish, 0, 2); me.skin = int(m.skin, 0, 5); if (!r.quick && r.players[0] === me && !q) { if (MAPS.includes(m.map)) r.map = m.map; if (DIFFS.includes(m.diff)) r.diff = m.diff; } lobby(r); }
+    else if (m.t === 'set') { me.wish = int(m.wish, 0, 2); me.skin = int(m.skin, 0, 5); me.mon = int(m.mon, 0, MONS - 1); if (!r.quick && r.players[0] === me && !q) { if (MAPS.includes(m.map)) r.map = m.map; if (DIFFS.includes(m.diff)) r.diff = m.diff; } lobby(r); }
     else if (m.t === 'go') { if (!q && (r.quick || r.players[0] === me)) start(r); }
   });
   ws.on('close', () => { if (!room) return; const r = room; r.players = r.players.filter(p => p !== me); drop(r, me); if (!r.players.length) rooms.delete(r.code); else lobby(r); });

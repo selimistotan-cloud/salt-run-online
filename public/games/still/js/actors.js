@@ -229,12 +229,12 @@ export class Pip {
   dispose() { this.mesh.skeleton.dispose(); this.fg.dispose(); this.mg.dispose(); this.dg.geometry.dispose(); for (const m of this.mats) m.dispose(); }
 }
 const MR = 9, MC = 17;
-function mawMaterial(c) {
-  return new THREE.ShaderMaterial({ uniforms: { ...U, uC: { value: new THREE.Color(c) }, uProbe: { value: V(0, 0, 0) }, uProbeDir: { value: V(0, 1, 0) }, uMotion: { value: 0 } }, side: THREE.DoubleSide,
+function mawMaterial(c, glow = 0) {
+  return new THREE.ShaderMaterial({ uniforms: { ...U, uGlow: { value: glow }, uC: { value: new THREE.Color(c) }, uProbe: { value: V(0, 0, 0) }, uProbeDir: { value: V(0, 1, 0) }, uMotion: { value: 0 } }, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vP,vN;varying vec2 vT;void main(){vT=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: HEAD + `uniform vec3 uC,uProbe,uProbeDir;uniform float uMotion;varying vec3 vP,vN;varying vec2 vT;
+    fragmentShader: HEAD + `uniform vec3 uC,uProbe,uProbeDir;uniform float uMotion,uGlow;varying vec3 vP,vN;varying vec2 vT;
     void main(){vec3 G=normalize(vN);if(dot(G,cameraPosition-vP)<0.)G=-G;if(uMode>.5){gl_FragColor=vec4(G,uMotion);return;}float d=max(0.,cos((vT.x*2.-1.)*1.72))*sin(vT.y*3.14159);float n=texture2D(uNoise,vT*vec2(1.3,.5)).g,rd=.5+.5*sin(vT.x*46.+n*7.);vec3 al=uC*(.55+.75*n)*(.72+.28*rd)*mix(1.,.10,smoothstep(.12,.85,d));
-    vec3 c=lit(vP,G,G,al,.26,0.,mix(1.,.12,smoothstep(.1,.8,d)),uProbe,length(uProbeDir)>.01?normalize(uProbeDir):G,.12);gl_FragColor=vec4(air(c,vP),1.);}` });
+    vec3 c=lit(vP,G,G,al,.26,0.,mix(1.,.12,smoothstep(.1,.8,d)),uProbe,length(uProbeDir)>.01?normalize(uProbeDir):G,.12);c+=vec3(5.5,1.75,.32)*uGlow*(.10+1.0*pow(d,1.4));gl_FragColor=vec4(air(c,vP),1.);}` });
 }
 function frillMaterial(c) {
   return new THREE.ShaderMaterial({ uniforms: { ...U, uA: undefined, uTexA: U.uA, uProbe: { value: V(0, 0, 0) }, uProbeDir: { value: V(0, 1, 0) }, uMotion: { value: 0 }, uB2: { value: new THREE.Color(c[1]) }, ...{ uA: { value: new THREE.Color(c[0]) } } }, side: THREE.DoubleSide,
@@ -243,4 +243,4 @@ function frillMaterial(c) {
     void main(){vec3 G=normalize(vN);if(!gl_FrontFacing)G=-G;if(uMode>.5){gl_FragColor=vec4(G,uMotion);return;}float f=abs(fract(vT.x+.5)-.5)*2.;float rib=smoothstep(.20,.08,f*(.6+vT.y)),n=texture2D(uNoise,vT*vec2(.5,.9)).g,n2=texture2D(uNoise,vT*vec2(1.7,.7)+.3).r;float vein=smoothstep(.05,.0,abs(n2-.5))*.6;vec3 al=mix(uA*(.30+.52*vT.y)*(.75+.5*n),uB2,max(rib*.85,vein*.5));al=mix(al,uB2*.6,smoothstep(.93,1.,vT.y));
     vec3 c=lit(vP,G,G,al,.42,0.,.55+.45*vT.y,uProbe,length(uProbeDir)>.01?normalize(uProbeDir):G,1.25*(1.-rib*.8));gl_FragColor=vec4(air(c,vP),1.);}` });
 }
-export { smin, fbm3, sdBox, q1, up, makeRng };
+export { smin, fbm3, sdBox, q1, up, makeRng, PART, partGeo, rig, mawMaterial, frillMaterial, MR, MC, HO };

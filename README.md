@@ -12,8 +12,8 @@ All Iştoot Studios browser games in one place, plus the 4-player online server 
 - `/ws-kapow` : WebSocket server for Kapow Bazaar rooms (`kapow-server.js`, rules in `public/lib/kapow-core.js`)
 - `/powder` : shortcut to Powder Panic (3D snowboard race, tricks and an avalanche)
 - `/ws-powder` : WebSocket server for Powder Panic race rooms (up to 6 riders, bots fill empty places, `powder-server.js`)
-- `/still` : shortcut to Hold Still (3D hide and seek against Pip, a two-metre monster that hunts by sound; stun bombs, alarm bombs, online rooms; files in `public/games/still/`)
-- `/ws-still` : WebSocket server for Hold Still rooms (up to 6 people, one of them Pip; the computer fills empty places, `still-server.js`)
+- `/still` : shortcut to Hold Still (3D hide and seek against one of four monsters that hunt by sound: Pip, Dot, Gus, Wick; stun bombs, traps, online rooms; files in `public/games/still/`)
+- `/ws-still` : WebSocket server for Hold Still rooms (up to 6 people, one of them the monster; the computer fills empty places, `still-server.js`)
 - `/ws-krampus` : WebSocket server for Krampus Lane lobbies (up to 4 players, joined by code, `krampus-server.js`). The game itself is on Iştoot Niche
 
 Run locally: `npm install && npm start`, then open http://localhost:10000
