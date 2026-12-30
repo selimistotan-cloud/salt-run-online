@@ -34,7 +34,7 @@ export class Kit {
   }
   // box with softened edges, standing on y = 0 (or centred with mid)
   box(w, h, d, o = {}) {
-    const c = rgb(o.c), l = layerOf(o), b = Math.min(o.b ?? .012, w * .45, h * .45, d * .45), X = w / 2, Y = h / 2, Z = d / 2, y0 = o.mid ? 0 : Y, x = X - b, y = Y - b, z = Z - b, e = o.e || 0, ao = o.ao ?? 1, k = o.uv || 1, r = o.turn, off = o.u0 ?? (this.n % 97) * .13;
+    const c = rgb(o.c), l = layerOf(o), b0 = o.b ?? .012, b = this.plain && b0 <= .035 ? 0 : Math.min(b0, w * .45, h * .45, d * .45), X = w / 2, Y = h / 2, Z = d / 2, y0 = o.mid ? 0 : Y, x = X - b, y = Y - b, z = Z - b, e = o.e || 0, ao = o.ao ?? 1, k = o.uv || 1, r = o.turn, off = o.u0 ?? (this.n % 97) * .13;
     const put = (p, n, ax) => { let u, v; if (ax === 0) { u = p[2]; v = p[1]; } else if (ax === 1) { u = p[0]; v = p[2]; } else { u = p[0]; v = p[1]; } if (r) [u, v] = [v, u]; return this.vert([p[0], p[1] + y0, p[2]], n, u * k + off, v * k + off, c, l, ao, e); };
     const S = [-1, 1], f = {}, skip = o.skip || '';
     for (const s of S) {

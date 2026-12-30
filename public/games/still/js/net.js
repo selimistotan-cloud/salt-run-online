@@ -4,7 +4,7 @@ import { SKINS } from './actors.js';
 import { KINDS, ORDER } from './kinds.js';
 
 export const SITE = 'https://istoot-arcade.onrender.com', OK = /(^|\.)onrender\.com$|^localhost$|^127\./.test(location.hostname);
-const MAPN = { forest: 'Forest', mine: 'Cave mine', school: 'School' }, DIFFN = { easy: 'Easy', normal: 'Normal', night: 'Nightmare' }, WISH = ["Don't mind", 'Hide', 'Be the monster'], WHY = { none: 'No room with that code. Check the letters and try again.', full: 'That room is full.', busy: 'All rooms are taken right now. Try again in a few minutes.' };
+const MAPN = { forest: 'Forest', mine: 'Cave mine', school: 'School', street: 'Samewell' }, DIFFN = { easy: 'Easy', normal: 'Normal', night: 'Nightmare' }, WISH = ["Don't mind", 'Hide', 'Be the monster'], WHY = { none: 'No room with that code. Check the letters and try again.', full: 'That room is full.', busy: 'All rooms are taken right now. Try again in a few minutes.' };
 
 export class Net {
   constructor(game, save, keep) { this.G = game; this.save = save; this.keep = keep; this.ws = null; this.room = null; this.id = 0; this.seat = -1; this.on = false; this.out = []; save.wish ??= 0; save.name ??= ''; this.ui(); }

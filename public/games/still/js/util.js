@@ -6,6 +6,8 @@ export const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v 
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const dampAng = (a, b, k, dt) => a + angDiff(a, b) * (1 - Math.exp(-k * dt));
+// one map has no edge: walk far enough and you come round again. wd = shortest difference, nr = the copy of v nearest to a place
+let LOOP = 0; export const setLoop = n => { LOOP = n || 0; }; export const wd = d => (LOOP ? d - Math.round(d / LOOP) * LOOP : d); export const nr = (v, at) => (LOOP ? at + wd(v - at) : v); export const wrap = v => (LOOP ? v - Math.floor(v / LOOP + .5) * LOOP : v);
 export const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
 // Seeded random numbers, so a map always comes out the same.

@@ -4,7 +4,7 @@
 // Typed names are only used in private rooms; in quick match everybody gets an animal name.
 const { WebSocketServer } = require('ws');
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
-const rooms = new Map(), MAX = 6, MAX_ROOMS = 60, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAPS = ['forest', 'mine', 'school'], DIFFS = ['easy', 'normal', 'night'], MONS = 4, ANIMALS = ['Fox', 'Owl', 'Badger', 'Moth', 'Otter', 'Crow', 'Hare', 'Newt'], WAIT = 20;
+const rooms = new Map(), MAX = 6, MAX_ROOMS = 60, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAPS = ['forest', 'mine', 'school', 'street'], DIFFS = ['easy', 'normal', 'night'], MONS = 7, ANIMALS = ['Fox', 'Owl', 'Badger', 'Moth', 'Otter', 'Crow', 'Hare', 'Newt'], WAIT = 20;
 let nextId = 1;
 const newCode = () => { let c; do { c = Array.from({ length: 4 }, () => LETTERS[Math.random() * LETTERS.length | 0]).join(''); } while (rooms.has(c)); return c; };
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 12) || 'Player';
@@ -16,7 +16,7 @@ const clean = (v, d = 0) => { if (typeof v === 'number') return Number.isFinite(
 const lobby = r => cast(r, { t: 'lobby', code: r.code, quick: r.quick, owner: r.players[0] && r.players[0].id, map: r.map, diff: r.diff, busy: !!r.round, cd: Math.max(0, Math.ceil(r.cd)), players: r.players.map(p => ({ id: p.id, name: p.name, wish: p.wish, mon: p.mon, in: p.seat >= 0 })) });
 
 function start(r) {
-  if (r.round || !r.players.length) return; r.cd = 0; if (r.quick) r.map = MAPS[Math.random() * 3 | 0];
+  if (r.round || !r.players.length) return; r.cd = 0; if (r.quick) r.map = MAPS[Math.random() * MAPS.length | 0];
   // Pip: somebody who asked for it, else somebody who does not mind. Whoever has been Pip least goes first
   const least = l => { const m = Math.min(...l.map(p => p.was)); l = l.filter(p => p.was === m); return l[Math.random() * l.length | 0]; };
   const want = r.players.filter(p => p.wish === 2), any = r.players.length > 1 ? r.players.filter(p => p.wish === 0) : [], pip = want.length ? least(want) : any.length ? least(any) : null; if (pip) pip.was++;
@@ -39,7 +39,7 @@ wss.on('connection', ws => {
       const code = String(m.room || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); let r;
       if (m.quick) r = [...rooms.values()].find(q => q.quick && q.players.length < MAX && !q.round) || [...rooms.values()].find(q => q.quick && q.players.length < MAX);
       else if (code) { r = rooms.get(code); if (!r || r.quick) return send(ws, { t: 'err', why: 'none' }); }
-      if (!r) { if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', why: 'busy' }); r = { code: newCode(), players: [], quick: !!m.quick, map: MAPS[int(m.map, 0, 2)], diff: m.quick ? 'normal' : DIFFS[int(m.diff, 0, 2)], round: null, cd: m.quick ? WAIT : 0 }; rooms.set(r.code, r); }
+      if (!r) { if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', why: 'busy' }); r = { code: newCode(), players: [], quick: !!m.quick, map: MAPS[int(m.map, 0, MAPS.length - 1)], diff: m.quick ? 'normal' : DIFFS[int(m.diff, 0, 2)], round: null, cd: m.quick ? WAIT : 0 }; rooms.set(r.code, r); }
       if (r.players.length >= MAX) return send(ws, { t: 'err', why: 'full' });
       const name = r.quick ? ANIMALS.find(a => !r.players.some(p => p.name === a)) : cleanName(m.name); me = { id: nextId++, ws, name, wish: int(m.wish, 0, 2), skin: int(m.skin, 0, 5), mon: int(m.mon, 0, MONS - 1), seat: -1, was: 0, ready: false, away: false, seen: Date.now(), last: null }; r.players.push(me); room = r;
       send(ws, { t: 'hi', id: me.id }); console.log(`hold still ${r.code}: ${r.players.length}/${MAX}`); return lobby(r);

@@ -95,7 +95,7 @@ void main(){vec3 G=normalize(vN);
   if(w.z>.06){vec4 b=textureGrad(uB,vec3(q.xy,f),qx.xy,qy.xy);A+=w.z*textureGrad(uA,vec3(q.xy,f),qx.xy,qy.xy);B+=w.z*b;N+=w.z*(tbn(G,dx,dy,qx.xy,qy.xy)*un(b.xy));s+=w.z;}
   A/=s;B/=s;N=normalize(N);}
 #endif
- vec4 mv=texture2D(uNoise,vP.xz*.043+vP.y*.031);vec3 al=A.rgb*A.rgb*vC*uTint*(.78+.44*mv.r);float ro=B.z,ao=B.a*vM.x;
+ vec4 mv=texture2D(uNoise,vP.xz*.046875+vP.y*.031);vec3 al=A.rgb*A.rgb*vC*uTint*(.78+.44*mv.r);float ro=B.z,ao=B.a*vM.x;
  // damp and puddles
  if(uWet>0.){float q=uWet*smoothstep(.45,.7,mv.g+.25*(1.-A.a)-.12)*smoothstep(.6,.95,G.y);al*=1.-.4*q;ro=mix(ro,.30,q*.85);N=normalize(mix(N,G,q*.8));}
  float mt=lp.y*(1.-smoothstep(.42,.58,A.a));

@@ -1,7 +1,7 @@
 // A Stage is one map while it is being put together: surfaces, lamps, signs, leaves, colliders,
 // hiding places and gadgets. finish() bakes the light and hands back something the game can draw.
 import * as THREE from 'three';
-import { clamp, nextFrame } from './util.js';
+import { clamp, nextFrame, wrap } from './util.js';
 import { Kit, bake, lampAt } from './build.js';
 import { LeafKit, foliageMaterial } from './flora.js';
 import { surfaceMaterial, pictureMaterial, glassMaterial } from './gfx.js';
@@ -46,7 +46,7 @@ export class Stage {
   }
   // lamp light in mid-air on a 1 m grid, used by everything that moves
   probes(solid) { const w = this.w, nx = this.px = Math.ceil(w.x1 - w.x0) + 1, nz = this.pz = Math.ceil(w.z1 - w.z0) + 1, G = this.probe = new Float32Array(nx * nz * 7), still = this.lamps.filter(l => !l.flick), fl = this.lamps.filter(l => l.flick); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = w.x0 + i, z = w.z0 + j, y = w.ground(x, z) + .9; const a = lampAt(x, y, z, solid, still), b = fl.length ? lampAt(x, y, z, solid, fl) : [0, 0, 0, 0, 0, 0], q = (j * nx + i) * 7, A = a[0] + a[1] + a[2], B = b[0] + b[1] + b[2]; for (let c = 0; c < 3; c++) { G[q + c] = a[c] + b[c]; G[q + 3 + c] = a[c + 3] + b[c + 3]; } G[q + 6] = A + B > 0 ? B / (A + B) : 0; } }
-  light(x, z, flick, out) { const w = this.w, nx = this.px, G = this.probe, fx = clamp(x - w.x0, 0, nx - 1.001), fz = clamp(z - w.z0, 0, this.pz - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j; for (let c = 0; c < 7; c++) { const a = G[(j * nx + i) * 7 + c], b = G[(j * nx + i + 1) * 7 + c], d = G[((j + 1) * nx + i) * 7 + c], e = G[((j + 1) * nx + i + 1) * 7 + c]; out[c] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v; } const k = 1 + (flick - 1) * out[6]; out[0] *= k; out[1] *= k; out[2] *= k; return out; }
+  light(x, z, flick, out) { x = wrap(x); z = wrap(z); const w = this.w, nx = this.px, G = this.probe, fx = clamp(x - w.x0, 0, nx - 1.001), fz = clamp(z - w.z0, 0, this.pz - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j; for (let c = 0; c < 7; c++) { const a = G[(j * nx + i) * 7 + c], b = G[(j * nx + i + 1) * 7 + c], d = G[((j + 1) * nx + i) * 7 + c], e = G[((j + 1) * nx + i + 1) * 7 + c]; out[c] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v; } const k = 1 + (flick - 1) * out[6]; out[0] *= k; out[1] *= k; out[2] *= k; return out; }
   // indoors, only draw the squares a line of sight can reach
   cull(x, z, all) {
     if (!this.pvs) return; const w = this.w, s = this.tile, seen = this.seen || (this.seen = new Set()); if (!all) { if (this.lx !== undefined && Math.hypot(x - this.lx, z - this.lz) < .35 && !this.allOn) return; } this.lx = x; this.lz = z; this.allOn = all; if (all) { for (const m of this.cells) m.visible = true; return; }
