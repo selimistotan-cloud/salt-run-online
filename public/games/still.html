@@ -6,6 +6,8 @@
 <meta name="claude:search" content="Hold Still is a 3D hide-and-seek horror game played in the browser, alone against computer players or online with up to six people. You play as a human who hides, sneaks and collects three things to escape, or as one of seven eyeless monsters that sense only sound and movement and eat the hiders: Pip, two metres of mouth and mismatched limbs; Dot, a fast many-legged one that spins webs; Gus, a walking stomach with a five-metre tongue; Wick, a silent candle-headed one that hears hearts; Fib, a shapeshifter that wears the people it has eaten; Mudge, a digger that bursts out of the ground; and Flit, a flying one with huge ears. It has four night maps, a forest, a cave mine, a school and Samewell, an endless neighbourhood of identical houses under a painted sky, with torchlight, sound ripples, touch and keyboard controls. Similar to hide and seek, monster versus humans and stealth survival games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1412">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Hold Still">
+<link rel="manifest" href="./still/app.json"><link rel="apple-touch-icon" href="./still/icon.png"><link rel="icon" type="image/png" href="./still/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@500;700;800&display=swap">
 <style>
@@ -57,6 +59,10 @@ h1 i{display:inline-block;font-style:normal;will-change:transform}
 @media(max-width:430px){.quiet{gap:6px}.quiet button{padding:8px 11px;font-size:14px}}
 @media(max-width:820px) and (max-height:900px) and (orientation:portrait){.lead,.studio{display:none}}
 @media(max-width:560px) and (max-height:700px) and (orientation:portrait){.lead{display:none}#menu .col{gap:11px}.sides button{min-height:80px;padding:12px 14px}.sides b{font-size:29px}}
+@media(max-width:560px) and (max-height:800px) and (orientation:portrait){h1{font-size:clamp(38px,11.500vw,46px)}#who b{font-size:30px}}
+@media(max-width:560px) and (max-height:640px) and (orientation:portrait){#menu .col{gap:9px}#goNet span,#who p{display:none}#goNet{min-height:46px;padding:7px 14px}.sides button{min-height:70px;padding:10px 13px;gap:4px}.sides b{font-size:26px}.sides span{font-size:14px;line-height:1.2}.maps canvas{aspect-ratio:1.8}h1{font-size:38px}}
+@media(max-width:560px) and (max-height:540px) and (orientation:portrait){#menu h1{display:none}}
+@media(max-height:330px) and (orientation:landscape){#menu .col{gap:6px}h1{font-size:30px}#menu .lead{display:none}.maps canvas{aspect-ratio:2.6}.sides button{min-height:62px;padding:7px 12px;gap:2px}.sides span{font-size:13px}.quiet button,.seg button{min-height:40px;padding:5px 11px}#goNet{min-height:40px;padding:5px 13px}#who b{font-size:26px}#who>button{width:44px;height:44px}}
 </style>
 <main id="menu" hidden>
   <div class="col">
@@ -65,7 +71,7 @@ h1 i{display:inline-block;font-style:normal;will-change:transform}
     <div class="sides"><button id="goHide"><b>Hide</b><span>Be a human. Sneak, freeze, get out.</span></button><button id="goHunt"><b>Hunt</b><span>Be the monster. Listen, pounce, eat.</span></button></div>
     <button id="goNet"><b>Play with friends</b><span>Up to six people, one of them the monster.</span></button>
     <div class="quiet"><div class="seg" id="diff" role="radiogroup" aria-label="Difficulty"></div></div>
-    <div class="quiet"><button id="bHow">How to play</button><button id="bSkin">Pip's looks</button><button id="bSet">Settings</button><claude-share hidden><button>Share</button></claude-share></div>
+    <div class="quiet"><button id="bHow">How to play</button><button id="bSkin">Pip's looks</button><button id="bSet">Settings</button><button id="bFull" hidden>Full screen</button><claude-share hidden><button>Share</button></claude-share></div>
     <p class="studio">Iştoot Studios, est. 2020</p>
   </div>
   <section id="who" aria-label="Monster"><button id="wPrev" aria-label="Previous monster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button><div aria-live="polite"><b id="wName"></b><p id="wLine"></p><span id="wDots" aria-hidden="true"></span></div><button id="wNext" aria-label="Next monster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></button></section>
@@ -99,12 +105,14 @@ h1 i{display:inline-block;font-style:normal;will-change:transform}
 #keys{transition:opacity .8s;position:absolute;right:var(--r);bottom:var(--b);display:grid;gap:3px;justify-items:end;font-size:14px;color:var(--ink)}#keys kbd{font:inherit;font-weight:700;background:rgba(244,236,216,.16);border-radius:7px 6px 8px 5px;padding:1px 8px;margin-right:6px}
 #stick{position:absolute;width:148px;height:148px;margin:-74px 0 0 -74px;border-radius:50%;background:rgba(9,17,16,.34);opacity:.88}#stick.on{opacity:1}#stick #meter{position:absolute;inset:0;width:100%;height:100%}#stick #lid{stroke:#14201d}#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(244,236,216,.86)}
 #acts{position:absolute;right:calc(var(--r) + 2px);bottom:calc(var(--b) + 6px);width:210px;height:200px}#acts button{position:absolute;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:700;font-size:13px;line-height:1.05;background:rgba(9,17,16,.62);touch-action:none}#acts svg{width:44%;height:auto;display:block;margin:0 auto 1px}#acts button{align-content:center}#acts button.main{width:98px;height:98px;right:0;bottom:0;background:rgba(244,236,216,.92);color:#14201d;text-shadow:none;font-size:15px}#acts button.b2{width:72px;height:72px;right:110px;bottom:4px}#acts button.b3{width:72px;height:72px;right:78px;bottom:92px}#acts button.b4{width:72px;height:72px;right:0;bottom:112px;background:rgba(150,28,16,.82)}#acts button.wait{opacity:.42}#acts i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(255,255,255,.30) var(--p,0%),transparent 0);pointer-events:none}
-.pipside #acts button.main{background:var(--hunt);color:#fff}
+.pipside #stick{background:rgba(244,236,216,.07);box-shadow:inset 0 0 0 3px rgba(244,236,216,.34)}.pipside #acts button{box-shadow:0 0 0 2px rgba(244,236,216,.22)}.pipside #acts button.main{background:var(--hunt);color:#fff}
 .lefty #acts{right:auto;left:calc(var(--l) + 2px)}.lefty #acts button.main{right:auto;left:0}.lefty #acts button.b2{right:auto;left:110px}.lefty #acts button.b3{right:auto;left:78px}.lefty #acts button.b4{right:auto;left:0}
 .touch #keys{display:none}body:not(.touch) #acts,body:not(.touch) #stick{display:none}
 @media(max-width:560px){#feed{top:calc(var(--t) + 92px)}#mini{width:88px}#things{gap:5px}#things div{width:38px;height:38px}#clock{left:63%}#clock svg{width:92px;height:22px}}
 @media(max-width:560px) and (orientation:portrait){.touch #noise{bottom:calc(var(--b) + 200px)}.touch #use{left:auto;transform:none;right:var(--r);bottom:calc(var(--b) + 212px);max-width:54vw;white-space:normal;text-align:center;line-height:1.2}.lefty.touch #use{right:auto;left:var(--l)}.touch.pip #use{bottom:calc(var(--b) + 200px)}}
 @media(orientation:landscape){.touch .hid #use{left:63%}.lefty.touch .hid #use{left:37%}}
+#acts button.lamp{background:rgba(9,17,16,.62);color:var(--ink);width:66px;height:66px;font-size:13px}#acts button.lamp.on{background:rgba(246,230,168,.92);color:#2a2008;text-shadow:none}
+@media(max-height:480px) and (orientation:landscape){.touch #noise{left:calc(var(--l) + 168px);bottom:calc(var(--b) + 2px)}.lefty.touch #noise{left:auto;right:calc(var(--r) + 168px)}.touch #n2{max-width:22vw}.touch #use{bottom:calc(var(--b) + 58px)}}
 @media(max-height:480px){#meter{width:74px;height:74px}#big{top:18%}#acts{transform:scale(.9);transform-origin:100% 100%}.lefty #acts{transform-origin:0 100%}#hl{gap:5px}#feed{top:calc(var(--t) + 78px)}.touch #feed p:nth-last-child(n+3){display:none}}
 </style>
 <div id="hud" hidden>
@@ -150,7 +158,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--hide2);background:no
   <label for="sPcam">Monster camera<select id="sPcam"><option value="tp">Behind the monster</option><option value="fp">Through its head</option></select></label>
   <label for="sTurn">Stick also turns the camera<select id="sTurn"><option value="1">On</option><option value="0">Off</option></select></label>
   <label for="sLeft">Buttons<select id="sLeft"><option value="0">On the right</option><option value="1">On the left</option></select></label>
+  <label for="sFull" id="sFullRow" hidden>Full screen while playing<select id="sFull"><option value="1">On</option><option value="0">Off</option></select></label>
 </div><button class="go" data-close>Done</button></div></div>
+<div class="sheet" id="home" hidden><div><h2>Full screen</h2><p>On an iPhone, a game gets the whole screen when you open it from your Home Screen.</p><button class="go a" id="homeOwn">Open the game on its own page</button><p>Then tap Share in Safari and choose Add to Home Screen. Open Hold Still from there.</p><button class="go" data-close>Got it</button></div></div>
 <div class="sheet" id="stop" hidden><div><h2>Paused</h2><p id="stopline"></p><button class="go a" id="bGo">Keep playing</button><button class="go" id="bSet2">Settings</button><button class="go" id="bQuit">Leave this round</button></div></div>
 <div class="sheet" id="end" hidden><div><h2 id="eTitle"></h2><p id="eText"></p><div class="stars" id="eStars"></div><div class="facts" id="eFacts"></div><p id="eNext"></p><div class="quiet"><button class="go a" id="bAgain">Play again</button><button class="go b" id="bSwap"></button><button class="go" id="bMenu">Menu</button></div></div></div>
 <style>

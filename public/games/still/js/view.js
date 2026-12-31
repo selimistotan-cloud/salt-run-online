@@ -6,7 +6,7 @@ import { Post, P } from './post.js';
 import { TextureBank, noiseTexture } from './tex.js';
 
 export const TIERS = {
-  smooth: { name: 'Smooth', px: .5e6, tex: 512, vol: 0, torch: 0, soft: 0, moon: 1024, msaa: 0, grass: .42, grassR: 11, grassMax: 2600, far: 90, leaf: .55 },
+  smooth: { name: 'Smooth', px: .6e6, tex: 512, vol: 0, torch: 0, soft: 0, moon: 1024, msaa: 0, grass: .42, grassR: 11, grassMax: 2600, far: 90, leaf: .55 },
   medium: { name: 'Medium', px: .95e6, tex: 512, vol: 7, torch: 768, soft: 0, moon: 2048, msaa: 0, grass: .7, grassR: 13, grassMax: 3600, far: 140, leaf: .85 },
   high: { name: 'High', px: 1.8e6, tex: 1024, vol: 14, torch: 1024, soft: 1, moon: 2048, msaa: 0, grass: 1.15, grassR: 17, grassMax: 9000, far: 170, leaf: 1 },
   ultra: { name: 'Ultra', px: 3.6e6, tex: 1024, vol: 14, torch: 2048, soft: 1, moon: 4096, msaa: 4, grass: 1.5, grassR: 20, grassMax: 14000, far: 190, leaf: 1.15 },
