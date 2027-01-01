@@ -276,7 +276,7 @@ function drawResorts() {
   const list = lq ? search(lq, 400) : picks ? [...PICKS].sort(SORTS[so][1]) : (ALL || []).filter(x => x.cc === t).sort(SORTS[so][1]), few = list.length < 6 ? 5 : showN, part = list.slice(0, few);
   const fact = x => so === 'h' && !lq ? 'up to ' + metres(x.hi) : so === 't' && !lq ? hm(x.mins) + ' from the airport' : so === 'p' && !lq ? money(R[x.id].pass) + ' a day' : x.km ? x.km + ' km of pistes' : 'under 1 km of pistes';
   $('names').classList.toggle('all', !picks);
-  $('names').innerHTML = part.map(x => `<li><a href="${at1(x.id)}" data-r="${x.id}"${x.id === S.r ? ' aria-current="true"' : ''}><span>${esc(x.n)}</span><small>${fact(x)}${picks && soon ? `, <b>${SNAP.d[x.id].n.toLocaleString('en-GB')} places left</b>` : lq ? ', ' + x.c : ''}</small></a></li>`).join('') || `<li><p>${ALL ? 'No ski area matches that. Try the nearest town.' : 'Loading the list.'}</p></li>`;
+  $('names').innerHTML = part.map(x => `<li><a href="${at1(x.id)}" data-r="${x.id}"${x.id === S.r ? ' aria-current="true"' : ''}><span>${esc(x.n)}</span><small>${fact(x)}${picks && soon ? `, <b>${SNAP.d[x.id].n.toLocaleString('en-GB')} places left</b>` : lq ? ', ' + x.c : ''}</small>${ALONE ? `<small class="wl">${lw[x.id] || ''}</small>` : ''}</a></li>`).join('') || `<li><p>${ALL ? 'No ski area matches that. Try the nearest town.' : 'Loading the list.'}</p></li>`;
   const step = Math.min(picks ? 7 : showN < 4 ? 9 : 30, list.length - part.length);
   $('more').hidden = step < 1; $('more').dataset.n = step; $('more').textContent = picks ? `Show ${step} more` : `Show ${step} more of ${list.length.toLocaleString('en-GB')}`;
   $('leftnote').textContent = picks ? soon ? `“Left” counts Booking.com places that still had rooms for ${range(SNAP.in, SNAP.out)}, ${group(SNAP.adults, 0)}, on ${new Date(SNAP.d.uludag.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : '' : ALL ? 'Kilometres are downhill runs as mapped on OpenSkiMap, so resorts may quote higher numbers. Linked areas are listed together and on their own.' : '';
@@ -285,7 +285,7 @@ function drawResorts() {
   document.querySelectorAll('.rs.on [data-eur],.nums [data-eur]').forEach(x => x.textContent = money(+x.dataset.eur));
   if (!ALONE || PAGE || touched.has('r')) document.title = r.n + ' ski trip planner';
   const w = wx[S.r], snow = w?.daily?.slice(0, 7).filter(d => /^(7[1-7]|8[56])$/.test(d.weather_code)).length;
-  $('now').textContent = w ? `On the mountain now: ${Math.round(w.current.temperature_c)}°C, wind ${Math.round(w.current.wind_speed_kmh)} km/h. Snow forecast on ${snow} of the next 7 days.` : '';
+  $('now').textContent = w ? `${ALONE ? 'At the top now' : 'On the mountain now'}: ${Math.round(w.current.temperature_c)}°C, wind ${Math.round(w.current.wind_speed_kmh)} km/h. Snow forecast on ${snow} of the next 7 days.` : '';
 }
 
 // the new photo wipes up over the old one, and its text rises after it
@@ -350,7 +350,7 @@ function drawDays() {
   $('dnote').textContent = 'Tap any line to rewrite it. ' + (open > today() ? `The forecast for your dates opens on ${fd(open, { day: 'numeric', month: 'long' })}.` : w || ALONE ? '' : 'Search hotels to load the forecast too.');
   if (!$('dlist').contains(document.activeElement)) $('dlist').innerHTML = plan().map((d, i) => {
     const f = w?.find(x => x.date === d.date);
-    return `<div class="day"><div><h3>${fd(d.date, { weekday: 'long' })}</h3><p>${fd(d.date, { day: 'numeric', month: 'long' })}, ${d.t.toLowerCase()}</p>${f ? `<p class="small">${Math.round(f.temperature_min_c)} to ${Math.round(f.temperature_max_c)}°C, ${WX(f.weather_code)}</p>` : ''}</div>`
+    return `<div class="day"><div><h3>${fd(d.date, { weekday: 'long' })}</h3><p>${fd(d.date, { day: 'numeric', month: 'long' })}, ${d.t.toLowerCase()}</p>${f ? `<p class="small">${ALONE ? 'At the top: ' : ''}${Math.round(f.temperature_min_c)} to ${Math.round(f.temperature_max_c)}°C, ${WX(f.weather_code)}</p>` : ''}</div>`
       + ['Morning', 'Afternoon', 'Evening'].map((t, j) => `<label class="slot"><span>${t}</span><textarea rows="2" id="d${i}-${j}" data-slot="${i}.${j}">${esc(glue(d.s[j]))}</textarea></label>`).join('') + '</div>';
   }).join('');
   $('dlist').querySelectorAll('textarea').forEach(size);
@@ -432,16 +432,85 @@ function drawForm() {
   $('ages').innerHTML = S.ch.map((a, i) => `<label><span>Child ${i + 1} age</span><select id="age${i}" data-age="${i}">${Array.from({ length: 18 }, (_, n) => `<option${n === a ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('');
 }
 $('credits').innerHTML = 'Wikimedia Commons. ' + window.PHOTOS.map(([w, a, l, f]) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, '_'))}">${esc(w)}</a>: ${esc(a)}, ${l}`).join('. ') + '.';
-// the website asks Open-Meteo itself; inside Claude the forecast comes with the hotel search
-async function skyNow() {
-  const r = S.r, g = R[r]; if (!ALONE || wx[r] || skyNow[r]) return; skyNow[r] = 1;
-  try {
-    const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=16&timezone=auto`)).json();
-    wx[r] = { current: { temperature_c: j.current.temperature_2m, weather_code: j.current.weather_code, wind_speed_kmh: j.current.wind_speed_10m }, daily: j.daily.time.map((d, i) => ({ date: d, weather_code: j.daily.weather_code[i], temperature_max_c: j.daily.temperature_2m_max[i], temperature_min_c: j.daily.temperature_2m_min[i] })) };
-    drawResorts(); drawDays(); tidy();
-  } catch { /* the page works without a forecast */ }
+// ---------- weather: base, top and home, each with its own forecast ----------
+// the website asks Open-Meteo itself; inside Claude it goes through the connector, which has one forecast per place and no hours
+const CITY = { IST: ['Istanbul', 41.01, 28.98, 'Europe/Istanbul'], SAW: ['Istanbul', 41.01, 28.98, 'Europe/Istanbul'], ESB: ['Ankara', 39.93, 32.86, 'Europe/Istanbul'], ADB: ['Izmir', 38.42, 27.14, 'Europe/Istanbul'], AYT: ['Antalya', 36.9, 30.69, 'Europe/Istanbul'], LHR: ['London', 51.51, -.13, 'Europe/London'], LGW: ['London', 51.51, -.13, 'Europe/London'], MAN: ['Manchester', 53.48, -2.24, 'Europe/London'], AMS: ['Amsterdam', 52.37, 4.9, 'Europe/Amsterdam'], BER: ['Berlin', 52.52, 13.41, 'Europe/Berlin'], FRA: ['Frankfurt', 50.11, 8.68, 'Europe/Berlin'], CDG: ['Paris', 48.86, 2.35, 'Europe/Paris'], MAD: ['Madrid', 40.42, -3.7, 'Europe/Madrid'], FCO: ['Rome', 41.9, 12.5, 'Europe/Rome'], DUB: ['Dublin', 53.35, -6.26, 'Europe/Dublin'], DXB: ['Dubai', 25.2, 55.27, 'Asia/Dubai'], JFK: ['New York', 40.71, -74.01, 'America/New_York'] };
+const SKY = { clear: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1', cloudy: 'M7 19h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 11.1 4 4 0 0 0 7 19z', fog: 'M3 7h18M3 12h18M6 17h12' };
+const CLOUD = 'M7 14h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 6.1 4 4 0 0 0 7 14z';
+SKY.rain = CLOUD + 'M8.5 17l-1.5 5M13 17l-1.5 5M17.5 17 16 22'; SKY.snow = CLOUD + 'M8 16.5v6M5.4 18l5.2 3M5.4 21l5.2-3M16 16.5v6M13.4 18l5.2 3M13.4 21l5.2-3'; SKY.storms = CLOUD + 'M13 14l-3 4.5h4L11 23';
+const wicon = c => `<svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><path d="${SKY[WX(c)]}"/></svg>`;
+const deg = t => Math.round(t).toString().replace('-', '\u2212') + '°';
+const fc = {}, lw = {}; let spot = 'top', wday = '', wbusy = false, wErr = '', all16 = false;
+const fkey1 = () => S.r + '|' + S.from;
+const quick = () => AbortSignal.timeout ? { signal: AbortSignal.timeout(9000) } : {};
+const om = async q => { const j = await (await fetch('https://api.open-meteo.com/v1/forecast?' + q + '&timezone=auto', quick())).json(); if (j.error) throw j; return [].concat(j); };
+// backup when Open-Meteo is busy: MET Norway, about ten days. It gives rain in mm, so snow depth is worked out at 0.7 cm per mm
+const LANDTZ = { Türkiye: 'Europe/Istanbul', Bulgaria: 'Europe/Sofia', Georgia: 'Asia/Tbilisi', Italy: 'Europe/Rome', Austria: 'Europe/Vienna', France: 'Europe/Paris', Switzerland: 'Europe/Zurich' };
+const code = y => /thunder/.test(y) ? 95 : /snow/.test(y) ? 73 : /rain|sleet/.test(y) ? 63 : /fog/.test(y) ? 45 : /clearsky|fair/.test(y) ? 0 : 3;
+async function met(lat, lon, alt, tz, label, sub) {
+  const j = await (await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${(+lat).toFixed(3)}&lon=${(+lon).toFixed(3)}${alt > 0 ? '&altitude=' + Math.round(alt) : ''}`, quick())).json(), by = {}, hours = [];
+  for (const { time, data } of j.properties.timeseries) {
+    const [d, h] = new Date(time).toLocaleString('sv-SE', { timeZone: tz }).split(' '), a = data.instant.details, n = data.next_1_hours || data.next_6_hours; if (!n) continue;
+    const x = { d, h: +h.slice(0, 2), t: a.air_temperature, c: code(n.summary.symbol_code), sn: a.air_temperature <= 1 ? (n.details.precipitation_amount || 0) * .7 : 0, w: a.wind_speed * 3.6 }; hours.push(x); (by[d] ||= []).push(x);
+  }
+  const days = Object.entries(by).filter(([d, l]) => d === Object.keys(by)[0] || l.length > 2).map(([date, l]) => { const noon = l.reduce((p, q) => Math.abs(q.h - 13) < Math.abs(p.h - 13) ? q : p); return { date, c: Math.max(...l.filter(x => x.h > 7 && x.h < 20).map(x => x.c), noon.c), hi: Math.max(...l.map(x => x.t)), lo: Math.min(...l.map(x => x.t)), sn: l.reduce((q, x) => q + x.sn, 0), w: Math.max(...l.map(x => x.w)) }; });
+  return { label, sub, now: { t: hours[0].t, c: hours[0].c, w: hours[0].w }, days, hours };
 }
-function draw() { drawForm(); drawResorts(); drawHotels(); drawLook(); drawTravel(); drawDays(); drawBudget(); drawLists(); drawTrips(); tidy(); arm(); move(); if (ready) skyNow(); }
+const place = (j, label, sub) => ({ label, sub, now: { t: j.current.temperature_2m, f: j.current.apparent_temperature, c: j.current.weather_code, w: j.current.wind_speed_10m },
+  days: j.daily.time.map((date, i) => ({ date, c: j.daily.weather_code[i], hi: j.daily.temperature_2m_max[i], lo: j.daily.temperature_2m_min[i], sn: j.daily.snowfall_sum[i], w: j.daily.wind_speed_10m_max[i] })),
+  hours: j.hourly.time.map((t, i) => ({ d: t.slice(0, 10), h: +t.slice(11, 13), t: j.hourly.temperature_2m[i], c: j.hourly.weather_code[i], sn: j.hourly.snowfall[i], w: j.hourly.wind_speed_10m[i] })) });
+const simple = (w, label, sub) => ({ label, sub, now: { t: w.current.temperature_c, c: w.current.weather_code, w: w.current.wind_speed_kmh }, days: w.daily.map(d => ({ date: d.date, c: d.weather_code, hi: d.temperature_max_c, lo: d.temperature_min_c, mm: d.precipitation_sum_mm })) });
+async function skyNow(tap) {
+  const r = S.r, g = R[r], k = fkey1(), home = CITY[S.from]; if (fc[k] || skyNow[k] || !(ALONE || tap)) return; skyNow[k] = 1; wbusy = true; wErr = ''; drawWeather();
+  try {
+    if (ALONE) {
+      const kept = (() => { try { const v = JSON.parse(sessionStorage.getItem('ski-sky:' + k)); return v && Date.now() - v.at < 36e5 ? v.f : null; } catch { return null; } })();
+      if (kept) fc[k] = kept; else {
+        const P = [[g.lat, g.lon, g.lo || 'nan'], [g.lat, g.lon, g.hi || 'nan'], ...(home ? [[home[1], home[2], 'nan']] : [])], c = i => P.map(p => p[i]).join(), N = [['Base', metres(g.lo)], ['Top', metres(g.hi)], ...(home ? [[home[0], 'home']] : [])], Z = [LANDTZ[g.c], LANDTZ[g.c], home?.[3]];
+        const all = await om(`latitude=${c(0)}&longitude=${c(1)}&elevation=${c(2)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,snowfall,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_speed_10m_max&forecast_days=16`).then(a => a.map((j, i) => place(j, ...N[i]))).catch(() => Promise.all(P.map((p, i) => met(p[0], p[1], p[2], Z[i], ...N[i]))));
+        fc[k] = { base: all[0], top: all[1], ...(all[2] ? { home: all[2] } : {}) }; try { sessionStorage.setItem('ski-sky:' + k, JSON.stringify({ at: Date.now(), f: fc[k] })); } catch {}
+      }
+      const t = fc[k].top; wx[r] = { current: { temperature_c: t.now.t, weather_code: t.now.c, wind_speed_kmh: t.now.w }, daily: t.days.map(d => ({ date: d.date, weather_code: d.c, temperature_max_c: d.hi, temperature_min_c: d.lo })) };
+    } else {
+      const a = await ask([...(wx[r] ? [] : [wxCall(g)]), ...(home ? [wxCall({ lat: home[1], lon: home[2] })] : [])]); if (!wx[r]) wx[r] = a.shift()?.data; if (!wx[r]?.daily) throw { code: 'shape' };
+      fc[k] = { top: simple(wx[r], 'Ski area', g.n), ...(a[0]?.data?.daily ? { home: simple(a[0].data, home[0], 'home') } : {}) };
+    }
+  } catch (e) { wErr = ALONE ? 'The forecast didn’t load. Check your connection and try again.' : why(e); }
+  delete skyNow[k]; wbusy = false; if (fc[k]) { drawResorts(); drawDays(); } drawWeather(); tidy(); arm();
+}
+function drawWeather() {
+  if (!ALONE && !fc[fkey1()] && wx[S.r]?.daily) fc[fkey1()] = { top: simple(wx[S.r], 'Ski area', R[S.r].n) };
+  const r = R[S.r], F = fc[fkey1()], f = F?.[spot] || F?.top, near = r.gen ? r.n : r.n;
+  title($('wtitle'), 'Weather in ' + near);
+  $('wtabs').innerHTML = F ? Object.entries(F).map(([k, p]) => `<button data-spot="${k}" aria-pressed="${p === f}">${esc(p.label)}</button>`).join('') : '';
+  if (!f) {
+    $('wnow').innerHTML = wbusy ? '<p style="margin-top:24px">Loading the forecast.</p>' : wErr ? `<p style="margin-top:24px">${esc(wErr)}</p><p><button class="link" data-do="sky">Try again</button></p>` : ALONE ? '' : '<p style="margin-top:24px">See the next 16 days on the mountain and at home. This uses 2 of your Firecrawl credits.</p><p><button class="link" data-do="sky">Show the forecast</button></p>';
+    for (const i of ['week', 'parts', 'wnote', 'wfoot']) $(i).innerHTML = ''; $('wmain').hidden = true; return;
+  }
+  $('wmain').hidden = false;
+  const n = f.now, days = f.days.filter(d => d.date >= today()), L = days.slice(0, all16 ? 16 : 7), hi = Math.max(...L.map(d => d.hi)), lo = Math.min(...L.map(d => d.lo)), y = t => (hi - t) / Math.max(1, hi - lo) * 100;
+  if (!L.some(d => d.date === wday)) wday = L[0].date;
+  $('wnow').innerHTML = `<div class="wbig">${deg(n.t)}${wicon(n.c)}</div><p><strong>${WX(n.c)[0].toUpperCase() + WX(n.c).slice(1)} now</strong>${f.sub === 'home' ? ' in ' + esc(f.label) : f.sub === 'not listed' || f.sub === r.n ? '' : ' at ' + f.sub}. ${n.f != null ? `Feels like ${deg(n.f)}, wind` : 'Wind'} ${Math.round(n.w)} km/h.</p>`;
+  $('week').innerHTML = L.map(d => `<button data-wday="${d.date}" aria-pressed="${d.date === wday}"${d.date >= S.in && d.date <= S.out ? ' class="mine"' : ''} aria-label="${fd(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}: ${WX(d.c)}, ${Math.round(d.lo)} to ${Math.round(d.hi)} degrees"><b>${d.date === today() ? 'Today' : fd(d.date, { weekday: 'short' })}</b>${L.length > 7 ? '' : `<span>${fd(d.date, { day: 'numeric' })}</span>`}${wicon(d.c)}<span class="tr"><em style="top:calc(${y(d.hi)}% - 26px)">${deg(d.hi)}</em><i style="top:${y(d.hi)}%;height:max(6px,${y(d.lo) - y(d.hi)}%)"></i><em style="top:calc(${y(d.lo)}% + 8px)">${deg(d.lo)}</em></span><span>${d.sn != null ? d.sn >= .5 ? Math.round(d.sn) + ' cm' : '–' : d.mm >= .5 ? Math.round(d.mm) + ' mm' : '–'}</span></button>`).join('');
+  const d = L.find(x => x.date === wday), name = d.date === today() ? 'Today' : fd(d.date, { weekday: 'long', day: 'numeric', month: 'long' });
+  const where = f.sub === 'home' ? 'in ' + f.label : f.hours ? 'at the ' + f.label.toLowerCase() : 'in the ski area';
+  $('parts').innerHTML = `<h3 style="grid-column:1/-1">${name} ${esc(where)}</h3>` + (f.hours ? [['Morning', 7, 12], ['Afternoon', 12, 17], ['Evening', 17, 23]].map(([t, a, b]) => { const H = f.hours.filter(x => x.d === d.date && x.h >= a && x.h < b); if (!H.length) return ''; const av = H.reduce((q, x) => q + x.t, 0) / H.length, sn = H.reduce((q, x) => q + x.sn, 0), w = Math.max(...H.map(x => x.w)), m = H[H.length >> 1]; return `<div><p>${t}</p><b>${deg(av)}</b><p>${sn >= .5 ? Math.round(sn) + ' cm of new snow' : WX(m.c)[0].toUpperCase() + WX(m.c).slice(1)}, wind up to ${Math.round(w)} km/h</p></div>`; }).join('') : `<div style="grid-column:1/-1"><b>${deg(d.lo)} to ${deg(d.hi)}</b><p>${WX(d.c)[0].toUpperCase() + WX(d.c).slice(1)}${d.mm >= .5 ? `, ${Math.round(d.mm)} mm of rain or melted snow` : ''}</p></div>`);
+  const best = f.sub !== 'home' && f.days[0].sn != null ? [...L].sort((a, b) => b.sn - a.sn)[0] : null, windy = f.sub !== 'home' && L.find(x => x.w >= 60), total = best ? L.reduce((q, x) => q + x.sn, 0) : 0;
+  $('wnote').textContent = [best ? total >= 1 ? `About ${Math.round(total)} cm of new snow in these ${L.length} days, most on ${best.date === today() ? 'today' : fd(best.date, { weekday: 'long' })}.` : `No new snow expected in these ${L.length} days.` : '', windy ? `Wind may reach ${Math.round(windy.w)} km/h on ${fd(windy.date, { weekday: 'long' })}, which can close lifts.` : '', L.some(x => x.date >= S.in && x.date <= S.out) ? 'Darker bars are your trip.' : S.in > days.at(-1).date ? `Your trip starts ${fd(S.in, { day: 'numeric', month: 'long' })}, so its forecast opens on ${fd(add(S.in, -15), { day: 'numeric', month: 'long' })}.` : ''].filter(Boolean).join(' ');
+  $('wfoot').innerHTML = days.length > 7 && innerWidth > 860 ? `<button class="link" data-do="d16">${all16 ? 'Show 7 days' : 'Show ' + days.length + ' days'}</button>` : '';
+}
+// every resort in the list shows its own weather (website only: one request covers all the names on screen)
+async function listSky() {
+  if (!ALONE) return; const ids = [...document.querySelectorAll('.names a')].map(a => a.dataset.r).filter(i => i && !lw[i]); if (!ids.length) return; ids.forEach(i => lw[i] = ' ');
+  const at = i => PICKS.find(x => x.id === i) || ALL.find(x => x.id === i), P = ids.map(at);
+  const say1 = (t, c, sn) => `${deg(t)} at the top, ${Math.round(sn) ? Math.round(sn) + ' cm of snow' : 'no snow'} this week`;
+  try {
+    try { (await om(`latitude=${P.map(x => x.lat).join()}&longitude=${P.map(x => x.lon).join()}&elevation=${P.map(x => x.hi || 'nan').join()}&current=temperature_2m,weather_code&daily=snowfall_sum&forecast_days=7`)).forEach((j, n) => { lw[ids[n]] = say1(j.current.temperature_2m, j.current.weather_code, j.daily.snowfall_sum.reduce((q, x) => q + (x || 0), 0)); }); }
+    catch (e) { if (P.length > 10) throw e; await Promise.all(P.map(async (x, n) => { const f = await met(x.lat, x.lon, x.hi, LANDTZ[x.c], '', ''); lw[ids[n]] = say1(f.now.t, f.now.c, f.days.slice(0, 7).reduce((q, d) => q + d.sn, 0)); })); }
+    document.querySelectorAll('.names a').forEach(x => { const l = x.querySelector('.wl'); if (l && lw[x.dataset.r]) l.textContent = lw[x.dataset.r]; });
+  } catch { ids.forEach(i => delete lw[i]); }
+}
+function draw() { drawForm(); drawResorts(); drawWeather(); drawHotels(); drawLook(); drawTravel(); drawDays(); drawBudget(); drawLists(); drawTrips(); tidy(); arm(); move(); if (ready) { skyNow(); listSky(); } }
 // no line ends with a single stranded word: glue the last two words of every paragraph and heading
 function tidy() {
   for (const el of document.querySelectorAll('h2,h3,p,small')) {
@@ -578,7 +647,7 @@ function count(to) {
 }
 function toast(t) { const b = $('toast'); b.textContent = t; b.classList.add('up'); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove('up'), 3600); }
 // text waits below the fold, then rises once as it scrolls into view
-const RISE = ['h2', '.nums p', '.sorts', '.names li', '#leftnote', '.rs.on .ph', '.rs.on .about>*', '#hmsg', '.filt', '.stay', '#hfoot', '.pics figure', '#emsg', '.eats>div', '.legs>div', '.dh p', '.day', '.sum .big', '.sum p', '.line', '#todo label', '.pk h3', '.kit>div', 'footer .cols>div'];
+const RISE = ['h2', '.nums p', '.sorts', '.names li', '#leftnote', '#week', '#parts', '.rs.on .ph', '.rs.on .about>*', '#hmsg', '.filt', '.stay', '#hfoot', '.pics figure', '#emsg', '.eats>div', '.legs>div', '.dh p', '.day', '.sum .big', '.sum p', '.line', '#todo label', '.pk h3', '.kit>div', 'footer .cols>div'];
 const risen = new Set();
 const eye = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
   es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left).forEach((e, i) => {
@@ -644,7 +713,7 @@ async function cloud() {
 
 // ---------- events ----------
 // each resort has its own address, such as #bansko, so it can be linked and shared
-const SPOTS = new Set(['', 'top', 'resort', 'hotels', 'look', 'travel', 'days', 'budget', 'pack']);
+const SPOTS = new Set(['', 'top', 'resort', 'weather', 'hotels', 'look', 'travel', 'days', 'budget', 'pack']);
 const hashResort = () => { const h = location.hash.slice(1); return !SPOTS.has(h) && need(h) ? h : null; };
 const mark = r => { try { history.replaceState(null, '', at1(r)); } catch {} };
 const pickResort = r => { if (!need(r)) return; showAll = moreEat = false; openH = ''; hErr = fErr = ''; set({ r }); mark(r); };
@@ -673,7 +742,7 @@ $('ql').addEventListener('pointerdown', e => e.preventDefault());
 $('ql').addEventListener('click', e => { const l = e.target.closest('[data-i]'); if (l) take(+l.dataset.i); });
 $('q').addEventListener('blur', () => { shut(); drawForm(); });
 // the list in the resort section
-$('lq').addEventListener('input', async e => { lq = e.target.value.trim(); showN = 3; drawResorts(); if (!ALL) { await loadAlps(); drawResorts(); } });
+$('lq').addEventListener('input', async e => { lq = e.target.value.trim(); showN = 3; drawResorts(); if (!ALL) { await loadAlps(); drawResorts(); } clearTimeout(listSky.t); listSky.t = setTimeout(listSky, 500); });
 // who is going: folded away until asked for
 const who = open => { $('extra').hidden = !open; $('gb').setAttribute('aria-expanded', open); };
 $('gb').addEventListener('click', () => who($('extra').hidden));
@@ -717,7 +786,7 @@ document.addEventListener('input', e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.tab) { lq = $('lq').value = ''; showN = 3; if (d.tab !== 'p') await loadAlps(); set({ tab: d.tab }); play($('names'), 'swap'); }
-  if (d.do === 'more-names') { showN += +d.n; drawResorts(); }
+  if (d.do === 'more-names') { showN += +d.n; drawResorts(); listSky(); }
   if (d.do === 'save') { const { trips, gone, live: l, tab, sort, cur, ...t } = plainState(); t.edits = Object.fromEntries(Object.entries(t.edits).filter(([k]) => k.startsWith(S.r + '.'))); t.cost = S.cost[S.r] ? { [S.r]: S.cost[S.r] } : {}; t.at = Date.now(); t.sum = Math.round(budget().reduce((a, x) => a + x.v, 0)); set({ trips: [t, ...S.trips.filter(x => sid(x) !== sid(t))].slice(0, 60) }); toast(`${tripName(t)} is saved in your profile.`); }
   if (d.open) { await loadAlps(); const t = S.trips.find(x => sid(x) === d.open); if (t && need(t.r)) { const { trips, gone, live: l, tab, sort, cur, at: a1, sum, ...x } = fit(t); set(x); mark(S.r); menu(false); toast(`${tripName(x)} is open.`); } }
   if (d.drop) { const t = S.trips.find(x => sid(x) === d.drop); if (t) { set({ trips: S.trips.filter(x => x !== t), gone: { ...S.gone, [sid(t)]: Date.now() } }); toast(`${tripName(t)} removed.`); } }
@@ -728,6 +797,10 @@ document.addEventListener('click', async e => {
   if (d.info) { openH = openH === d.info ? '' : d.info; drawHotels(); tidy(); const h = pool().rows.find(x => x.u === openH); if (h && !ALONE && !info[openH]?.at) hotelInfo(h); document.querySelector(`[data-info="${CSS.escape(d.info)}"]`)?.focus({ preventScroll: true }); }
   if (d.rev) reviews(d.rev);
   if (d.do === 'food') { if (ALONE) { mapFor = S.r; drawLook(); } else findFood(); }
+  if (d.spot) { spot = d.spot; drawWeather(); tidy(); play($('wnow'), 'swap'); }
+  if (d.wday) { wday = d.wday; drawWeather(); tidy(); play($('parts'), 'swap'); document.querySelector(`[data-wday="${wday}"]`)?.focus({ preventScroll: true }); }
+  if (d.do === 'd16') { all16 = !all16; drawWeather(); tidy(); }
+  if (d.do === 'sky') skyNow(1);
   if (d.do === 'eats') { moreEat = !moreEat; drawLook(); tidy(); }
   if (d.do === 'costs') { showB = !showB; drawBudget(); tidy(); }
   if (d.do === 'todos') { showT = !showT; drawLists(); tidy(); }
@@ -747,7 +820,7 @@ document.addEventListener('click', async e => {
 const start = async d => {
   const raw = { ...read('ski-plan'), ...d?.S }, hs = location.hash.slice(1);
   if ((!SPOTS.has(hs) && !R[hs]) || (raw.r && !R[raw.r]) || raw.trips?.some(t => !R[t.r]) || (raw.tab && raw.tab !== 'p')) await Promise.race([loadAlps(), new Promise(r => setTimeout(r, 6000))]);
-  S = fit(raw); live = read('ski-live') || {}; const h = hashResort() || PAGE; if (h) { S.r = h; touched.add('r'); } if (d?.wx) wx = d.wx; if (d?.flights) flights = d.flights; draw(); ready = true; film(); cloud(); skyNow(); drawG();
+  S = fit(raw); live = read('ski-live') || {}; const h = hashResort() || PAGE; if (h) { S.r = h; touched.add('r'); } if (d?.wx) wx = d.wx; if (d?.flights) flights = d.flights; draw(); ready = true; film(); cloud(); skyNow(); listSky(); drawG();
   (window.requestIdleCallback || setTimeout)(() => loadAlps()); };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S: plainState(), wx, flights }));
