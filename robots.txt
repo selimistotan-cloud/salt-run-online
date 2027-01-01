@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ski-trip-planner.onrender.com/sitemap.xml
