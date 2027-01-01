@@ -325,7 +325,7 @@ input[type=checkbox]:checked{background:#f3f1ec}input[type=checkbox]:checked::af
 .pics{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--s2);margin:var(--s4) calc(var(--gut)*-1) var(--s5)}
 .pics figure{margin:0;min-width:0}.pics img{display:block;width:100%;height:clamp(280px,32vw,520px);object-fit:cover}.pics figcaption{padding:12px 0 0 var(--s2);font-size:17px;line-height:1.35}.pics figure:first-child figcaption{padding-left:var(--gut)}.pics small{display:block;font-size:14px;color:var(--mute)}
 .eats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4) var(--s5);margin-top:var(--s3)}.eats h4{font:600 32px/1.1 var(--cond)}.eats .big2{font-weight:600}.eats .rev{grid-template-columns:1fr;margin-top:var(--s2)}.eats .acts{gap:0 var(--s3)}
-@media(max-width:860px){.eats{grid-template-columns:1fr}.pics{grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--gut);padding-inline:var(--gut)}.pics:has(figure:only-child){grid-auto-columns:100%}.pics figure{scroll-snap-align:start}.pics img{height:64vw;max-height:420px}.pics figcaption,.pics figure:first-child figcaption{padding-left:0}}
+@media(max-width:860px){.eats{grid-template-columns:1fr}.pics{grid-auto-columns:84%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:4px;scroll-snap-type:x mandatory;scroll-padding-left:var(--gut);padding-inline:var(--gut)}.pics:has(figure:only-child){grid-auto-columns:100%}.pics figure{scroll-snap-align:start}.pics img{height:64vw;max-height:420px}.pics figcaption,.pics figure:first-child figcaption{padding-left:0}}
 </style>
 <section id="look">
   <h2 id="ltitle">A look around&nbsp;Chamonix</h2>
